@@ -1,9 +1,17 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jovial_svg/jovial_svg.dart';
 
+import '../models/app_settings.dart';
+import '../models/server_flag.dart';
+import '../models/server_item.dart';
 import '../providers/providers.dart';
+import '../tunnel/local_port_plan.dart';
 import '../services/vpn_engine.dart';
+import '../utils/local_vpn_proxy.dart';
 import '../shared/ui/server_avatar.dart';
 import 'servers_tab.dart';
 import 'settings_tab.dart';
@@ -12,6 +20,70 @@ import 'v2_actions.dart';
 const _green = Color(0xFF4FC27F);
 const _card = Color(0xFF15181C);
 const _line = Color(0xFF3A3F46);
+
+/// Delay through the running core, in ms, like a URL test in Hiddify:
+/// the second request on an open connection is the one that is timed.
+/// Null means nothing came back.
+final _checkProvider = FutureProvider.autoDispose<int?>((ref) async {
+  final connected = ref.watch(
+    vpnStateProvider.select((a) => a.value?.status == VpnStatus.connected),
+  );
+  ref.watch(serversProvider.select((s) => s.activeServer?.id));
+  final switching = ref.watch(vpnServerSwitchInProgressProvider);
+  if (!connected || switching) return null;
+  // The first try can be refused while the core is still getting ready.
+  for (var attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0) await Future<void>.delayed(const Duration(seconds: 1));
+    if (!ref.mounted) return null;
+    final port = ActiveLocalPorts().httpPort ??
+        ref.read(settingsNotifierProvider).value?.httpPort ??
+        const AppSettings().httpPort;
+    final delay = await _urlTest(port);
+    if (delay != null) return delay;
+  }
+  return null;
+});
+
+Future<int?> _urlTest(int port) async {
+  const limit = Duration(seconds: 4);
+  final url = Uri.parse('http://cp.cloudflare.com/generate_204');
+  final client = HttpClient()..connectionTimeout = limit;
+  configureHttpClientForLocalVpnProxy(client, () => port);
+
+  Future<bool> get() async {
+    final request = await client.getUrl(url);
+    final response = await request.close();
+    await response.drain<void>();
+    return response.statusCode == HttpStatus.noContent ||
+        response.statusCode == HttpStatus.ok;
+  }
+
+  try {
+    if (!await get().timeout(limit)) return null;
+    final watch = Stopwatch()..start();
+    if (!await get().timeout(limit)) return null;
+    return watch.elapsedMilliseconds;
+  } catch (_) {
+    return null;
+  } finally {
+    client.close(force: true);
+  }
+}
+
+Widget _flag(ServerItem server) {
+  final flag = server.flag;
+  if (flag is FlagArt) {
+    return SizedBox(
+      width: 52,
+      height: 39,
+      child: ScalableImageWidget.fromSISource(
+        si: ScalableImageSource.fromSI(rootBundle, flag.assetPath),
+        fit: BoxFit.contain,
+      ),
+    );
+  }
+  return ServerAvatar(flag: flag, protocol: server.protocol, size: 44);
+}
 
 class V2Shell extends ConsumerStatefulWidget {
   const V2Shell({super.key});
@@ -134,19 +206,35 @@ class _Home extends ConsumerWidget {
     final busy = switching ||
         status == VpnStatus.connecting ||
         status == VpnStatus.disconnecting;
+    final check = on ? ref.watch(_checkProvider) : null;
+    final checking = check?.isLoading ?? false;
+    final delay = checking ? null : check?.value;
+    final broken = on && !checking && delay == null;
+    final accent = broken ? Colors.redAccent : _green;
     final label = busy
         ? 'Please wait…'
-        : on
-            ? 'Connected'
-            : 'Disconnected';
+        : !on
+            ? 'Disconnected'
+            : checking
+                ? 'Checking…'
+                : broken
+                    ? 'Config error'
+                    : 'Connected';
     final error = vpn?.errorMessage;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          children: [
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight - 24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    children: [
             Row(
               children: [
                 Image.asset('assets/v2/logo.png', height: 56),
@@ -180,11 +268,7 @@ class _Home extends ConsumerWidget {
                 child: Row(
                   children: [
                     if (server != null) ...[
-                      ServerAvatar(
-                        flag: server.flag,
-                        protocol: server.protocol,
-                        size: 44,
-                      ),
+                      _flag(server),
                       const SizedBox(width: 12),
                     ],
                     Expanded(
@@ -233,13 +317,13 @@ class _Home extends ConsumerWidget {
                       colors: [Color(0xFF32373E), Color(0xFF0E1013)],
                     ),
                     border: Border.all(
-                      color: on ? _green : _line,
+                      color: on ? accent : _line,
                       width: 4,
                     ),
                     boxShadow: [
                       if (on)
                         BoxShadow(
-                          color: _green.withValues(alpha: 0.35),
+                          color: accent.withValues(alpha: 0.35),
                           blurRadius: 36,
                         ),
                     ],
@@ -247,7 +331,7 @@ class _Home extends ConsumerWidget {
                   child: Icon(
                     Icons.power_settings_new_rounded,
                     size: 84,
-                    color: on ? _green : Colors.white54,
+                    color: on ? accent : Colors.white54,
                   ),
                 ),
               ),
@@ -260,12 +344,21 @@ class _Home extends ConsumerWidget {
                   label,
                   style: const TextStyle(color: Colors.white, fontSize: 18),
                 ),
-                if (on) ...[
+                if (on && !checking) ...[
                   const SizedBox(width: 8),
-                  const Icon(Icons.check_circle, color: _green),
+                  Icon(broken ? Icons.error : Icons.check_circle, color: accent),
                 ],
               ],
             ),
+            if (on && !checking)
+              TextButton.icon(
+                onPressed: () => ref.invalidate(_checkProvider),
+                icon: Icon(Icons.refresh, size: 18, color: accent),
+                label: Text(
+                  broken ? 'Check the config or your internet' : '$delay ms',
+                  style: TextStyle(color: accent, fontSize: 15),
+                ),
+              ),
             if (error != null && !on && !busy)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -276,8 +369,10 @@ class _Home extends ConsumerWidget {
                   style: const TextStyle(color: Colors.redAccent),
                 ),
               ),
-            const SizedBox(height: 24),
+                    ],
+                  ),
             Container(
+              margin: const EdgeInsets.only(top: 20),
               padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: _box(24),
               child: Column(
@@ -286,6 +381,7 @@ class _Home extends ConsumerWidget {
                     children: [
                       _stat(Icons.arrow_downward,
                           '${_bytes(on ? vpn?.downloadSpeed : 0)}/s'),
+                      _bar(),
                       _stat(Icons.arrow_upward,
                           '${_bytes(on ? vpn?.uploadSpeed : 0)}/s'),
                     ],
@@ -295,17 +391,23 @@ class _Home extends ConsumerWidget {
                     children: [
                       _stat(Icons.data_usage,
                           _bytes(on ? vpn?.totalDownload : 0)),
+                      _bar(),
                       _stat(Icons.schedule, _time(on ? vpn?.duration : null)),
                     ],
                   ),
                 ],
               ),
             ),
-          ],
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
+
+  Widget _bar() => Container(width: 1, height: 36, color: _line);
 
   Widget _stat(IconData icon, String value) => Expanded(
         child: Padding(

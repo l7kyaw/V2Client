@@ -22,7 +22,7 @@ class VpnQuickTileService : TileService() {
     companion object {
         // Глиф строки состояния: плитка тонирует иконку, и цветной логотип становится белым кружком,
         // а ic_launcher_monochrome с полями адаптивной иконки мелкий. Тот же ресурс в манифесте для редактора плиток
-        private val TILE_ICON_RES = R.drawable.ic_notification
+        private val TILE_ICON_RES = R.drawable.ic_v2_status
     }
 
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {

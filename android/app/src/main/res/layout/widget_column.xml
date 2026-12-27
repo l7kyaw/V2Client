@@ -186,7 +186,7 @@
                     android:layout_height="25dp"
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_notification"
+                    android:src="@drawable/ic_v2_status"
                     android:tint="@color/widget_on_surface_variant" />
                 <ImageView
                     android:id="@+id/w_a_load"
@@ -393,7 +393,7 @@
                     android:layout_height="25dp"
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_notification"
+                    android:src="@drawable/ic_v2_status"
                     android:tint="@color/widget_on_surface_variant" />
                 <ImageView
                     android:id="@+id/w_b_load"

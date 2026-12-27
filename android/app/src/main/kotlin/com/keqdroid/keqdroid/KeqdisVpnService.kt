@@ -2015,7 +2015,7 @@ class KeqdisVpnService : VpnService() {
         val builder = NotificationCompat.Builder(this, CHANNEL_ID_CONTROL)
             .setContentTitle(title)
             .setContentText(text)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.ic_v2_status)
             .setColor(0xFF4FC27F.toInt())
             .setContentIntent(contentIntent)
             .setOngoing(isConnected)

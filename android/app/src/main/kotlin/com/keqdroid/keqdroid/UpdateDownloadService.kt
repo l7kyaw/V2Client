@@ -131,7 +131,7 @@ object UpdateNotices {
 
     fun progress(context: Context, title: String, percent: Int): Notification =
         NotificationCompat.Builder(context, PROGRESS_CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.ic_v2_status)
             .setContentTitle(title)
             .apply { if (percent >= 0) setContentText("$percent%") }
             .setProgress(100, percent.coerceIn(0, 100), percent < 0)
@@ -149,7 +149,7 @@ object UpdateNotices {
         manager(context).notify(
             RESULT_ID,
             NotificationCompat.Builder(context, RESULT_CHANNEL)
-                .setSmallIcon(R.drawable.ic_notification)
+                .setSmallIcon(R.drawable.ic_v2_status)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setAutoCancel(true)

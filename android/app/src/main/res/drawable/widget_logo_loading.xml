@@ -4,11 +4,11 @@
     xmlns:aapt="http://schemas.android.com/aapt">
     <item
         android:id="@+id/play"
-        android:drawable="@drawable/ic_notification"
+        android:drawable="@drawable/ic_v2_status"
         android:state_enabled="true" />
     <item
         android:id="@+id/rest"
-        android:drawable="@drawable/ic_notification" />
+        android:drawable="@drawable/ic_v2_status" />
     <transition
         android:fromId="@id/rest"
         android:toId="@id/play">

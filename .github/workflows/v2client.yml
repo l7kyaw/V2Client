@@ -25,7 +25,8 @@ jobs:
           echo "$KS" | base64 -d > android/app/upload-keystore.p12
           printf 'storeFile=upload-keystore.p12\nstorePassword=%s\nkeyPassword=%s\nkeyAlias=v2client\n' "$PW" "$PW" > android/key.properties
       - run: flutter pub get
-      - run: flutter build apk --release --target-platform android-arm64
+      # a new version code on every build, so Android refreshes the cached icon
+      - run: flutter build apk --release --target-platform android-arm64 --build-number=$((200 + GITHUB_RUN_NUMBER))
       - uses: actions/upload-artifact@v4
         with:
           name: V2Client-arm64-v8a

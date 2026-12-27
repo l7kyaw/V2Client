@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -13,7 +14,7 @@ import '../providers/providers.dart';
 import '../services/exit_ip_service.dart';
 import '../tunnel/local_port_plan.dart';
 import '../services/vpn_engine.dart';
-import '../utils/local_vpn_proxy.dart';
+import '../utils/socks5_credentials.dart';
 import '../shared/ui/server_avatar.dart';
 import 'servers_tab.dart';
 import 'settings_tab.dart';
@@ -63,33 +64,61 @@ final _exitProvider = FutureProvider.autoDispose<ExitIp?>((ref) async {
 final _knownFlags = <String, FlagArt>{};
 
 Future<int?> _urlTest(int port, Duration limit) async {
-  final url = Uri.parse('https://cp.cloudflare.com/generate_204');
-  final client = HttpClient()..connectionTimeout = limit;
-  configureHttpClientForLocalVpnProxy(client, () => port);
+  const host = 'cp.cloudflare.com';
+  Socket? socket;
 
-  Future<bool> get() async {
-    final request = await client.getUrl(url);
-    final response = await request.close();
-    await response.drain<void>();
-    return response.statusCode == HttpStatus.noContent ||
-        response.statusCode == HttpStatus.ok;
-  }
+  // One tunnel, written by hand so the timed request cannot open a new one.
+  Future<int?> run() async {
+    final tunnel = socket = await Socket.connect(
+      InternetAddress.loopbackIPv4,
+      port,
+      timeout: limit,
+    );
+    final input = StreamIterator(tunnel);
+    var seen = '';
 
-  final used = Stopwatch()..start();
-  try {
-    if (!await get().timeout(limit)) return null;
+    Future<bool> ask(String request, String status) async {
+      tunnel.write(request);
+      while (!seen.contains('\r\n\r\n')) {
+        if (!await input.moveNext()) return false;
+        seen += latin1.decode(input.current);
+      }
+      final end = seen.indexOf('\r\n\r\n');
+      final ok = seen.substring(0, seen.indexOf('\r\n')).contains(status);
+      seen = seen.substring(end + 4);
+      return ok;
+    }
+
+    final login = Socks5Credentials();
+    final auth = login.username.isEmpty
+        ? ''
+        : 'Proxy-Authorization: Basic '
+            '${base64.encode(utf8.encode('${login.username}:${login.password}'))}'
+            '\r\n';
+    final used = Stopwatch()..start();
+    if (!await ask('CONNECT $host:80 HTTP/1.1\r\nHost: $host:80\r\n$auth\r\n',
+        ' 200')) {
+      return null;
+    }
+    const get = 'GET /generate_204 HTTP/1.1\r\nHost: $host\r\n\r\n';
+    if (!await ask(get, ' 204')) return null;
     final first = used.elapsedMilliseconds;
     try {
-      if (!await get().timeout(limit - used.elapsed)) return first;
+      // give up before the outer limit does, so the first answer still counts
+      final left = limit - used.elapsed - const Duration(milliseconds: 200);
+      if (!await ask(get, ' 204').timeout(left)) return first;
     } catch (_) {
-      // The server works but is slow: report the first answer.
       return first;
     }
     return used.elapsedMilliseconds - first;
+  }
+
+  try {
+    return await run().timeout(limit);
   } catch (_) {
     return null;
   } finally {
-    client.close(force: true);
+    socket?.destroy();
   }
 }
 
@@ -98,18 +127,19 @@ Widget _flag(ServerItem server, FlagArt? exit) {
   final ServerFlag? flag = exit ?? _knownFlags[server.id] ?? server.flag;
   if (flag is FlagArt) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: SizedBox(
-        width: 52,
-        height: 39,
+      borderRadius: BorderRadius.circular(8),
+      child: SizedBox.square(
+        dimension: 28,
         child: ScalableImageWidget.fromSISource(
           si: ScalableImageSource.fromSI(rootBundle, flag.assetPath),
           fit: BoxFit.cover,
+          // a little left of centre, so hoist-side emblems stay whole
+          alignment: const Alignment(-0.5, 0),
         ),
       ),
     );
   }
-  return ServerAvatar(flag: flag, protocol: server.protocol, size: 44);
+  return ServerAvatar(flag: flag, protocol: server.protocol, size: 28);
 }
 
 class V2Shell extends ConsumerStatefulWidget {
@@ -417,7 +447,10 @@ class _Home extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 52),
+                    ],
+                  ),
+                  Column(
+                    children: [
             Center(
               child: GestureDetector(
                 onTap: busy && status != VpnStatus.connecting
@@ -487,7 +520,7 @@ class _Home extends ConsumerWidget {
                     ],
                   ),
             Container(
-              margin: const EdgeInsets.only(top: 20, bottom: 18),
+              margin: const EdgeInsets.only(top: 20, bottom: 36),
               padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: _box(24),
               child: Column(

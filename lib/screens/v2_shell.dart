@@ -21,7 +21,6 @@ import 'settings_tab.dart';
 import 'v2_actions.dart';
 
 const _green = Color(0xFF4FC27F);
-const _card = Color(0xFF15181C);
 const _line = Color(0xFF3A3F46);
 
 /// Delay through the running core, in ms, like a URL test in Hiddify:
@@ -191,14 +190,14 @@ class _V2ShellState extends ConsumerState<V2Shell> {
         bottomNavigationBar: SafeArea(
           child: Container(
             margin: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-            height: 68,
+            height: 70,
             decoration: _box(34),
             child: Row(
               children: [
-                _item(Icons.home_outlined, 'Home', 0),
-                _item(Icons.dns_outlined, 'Servers', 1),
-                _item(Icons.settings_outlined, 'Settings', 2),
-                _item(Icons.note_add_outlined, 'Config', 3),
+                _item(Icons.home_rounded, 'Home', 0),
+                _item(Icons.dns_rounded, 'Servers', 1),
+                _item(Icons.settings_rounded, 'Settings', 2),
+                _item(Icons.note_add_rounded, 'Config', 3),
               ],
             ),
           ),
@@ -208,27 +207,51 @@ class _V2ShellState extends ConsumerState<V2Shell> {
   }
 
   Widget _item(IconData icon, String label, int i) {
-    final color = i == _tab ? _green : Colors.white60;
+    final selected = i == _tab;
+    final color = selected ? _green : Colors.white;
     return Expanded(
       child: InkWell(
-        borderRadius: BorderRadius.circular(34),
+        borderRadius: BorderRadius.circular(30),
         onTap: () => i == 3 ? V2Actions.addServer?.call() : _select(i),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color),
-            Text(label, style: TextStyle(color: color, fontSize: 12)),
-          ],
+        child: Container(
+          margin: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: selected ? const Color(0x26FFFFFF) : null,
+            borderRadius: BorderRadius.circular(30),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: color, size: 26),
+              Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-BoxDecoration _box(double radius) => BoxDecoration(
-      color: _card,
+/// Glass look without a blur, which would cost battery: a see-through white
+/// wash, brighter at the top left, inside a thin light edge.
+BoxDecoration _box(double radius, {bool bright = false}) => BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: bright
+            ? const [Color(0x38FFFFFF), Color(0x1CFFFFFF)]
+            : const [Color(0x26FFFFFF), Color(0x12FFFFFF)],
+      ),
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: _line),
+      border: Border.all(color: Color(bright ? 0x80FFFFFF : 0x55FFFFFF)),
     );
 
 String _bytes(int? value) {
@@ -277,7 +300,10 @@ class _IpLineState extends ConsumerState<_IpLine> {
         [if (ip != null) _show ? ip : _mask(ip), widget.details].join(' · '),
         maxLines: _show ? 2 : 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Colors.white54),
+        style: const TextStyle(
+          color: Color(0xE6FFFFFF),
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -404,7 +430,7 @@ class _Home extends ConsumerWidget {
               onTap: onPickServer,
               child: Container(
                 padding: const EdgeInsets.all(14),
-                decoration: _box(36),
+                decoration: _box(36, bright: true),
                 child: Row(
                   children: [
                     if (server != null) ...[
@@ -426,7 +452,8 @@ class _Home extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 17,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           if (server != null)
@@ -442,7 +469,7 @@ class _Home extends ConsumerWidget {
                         '$ping ms',
                         style: const TextStyle(color: _green, fontSize: 18),
                       ),
-                    const Icon(Icons.chevron_right, color: Colors.white60),
+                    const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 28),
                   ],
                 ),
               ),

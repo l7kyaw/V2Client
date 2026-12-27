@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -31,21 +32,23 @@ final _checkProvider = FutureProvider.autoDispose<int?>((ref) async {
   ref.watch(serversProvider.select((s) => s.activeServer?.id));
   final switching = ref.watch(vpnServerSwitchInProgressProvider);
   if (!connected || switching) return null;
-  // The first try can be refused while the core is still getting ready.
-  for (var attempt = 0; attempt < 2; attempt++) {
-    if (attempt > 0) await Future<void>.delayed(const Duration(seconds: 1));
+  // One 4 second budget, so a dead config shows quickly. A refused first try
+  // (the core is still getting ready) leaves time for another.
+  final total = Stopwatch()..start();
+  while (total.elapsedMilliseconds < 3500) {
     if (!ref.mounted) return null;
     final port = ActiveLocalPorts().httpPort ??
         ref.read(settingsNotifierProvider).value?.httpPort ??
         const AppSettings().httpPort;
-    final delay = await _urlTest(port);
+    final left = Duration(milliseconds: 4000 - total.elapsedMilliseconds);
+    final delay = await _urlTest(port, left);
     if (delay != null) return delay;
+    await Future<void>.delayed(const Duration(milliseconds: 500));
   }
   return null;
 });
 
-Future<int?> _urlTest(int port) async {
-  const limit = Duration(seconds: 4);
+Future<int?> _urlTest(int port, Duration limit) async {
   final url = Uri.parse('http://cp.cloudflare.com/generate_204');
   final client = HttpClient()..connectionTimeout = limit;
   configureHttpClientForLocalVpnProxy(client, () => port);
@@ -58,11 +61,17 @@ Future<int?> _urlTest(int port) async {
         response.statusCode == HttpStatus.ok;
   }
 
+  final used = Stopwatch()..start();
   try {
     if (!await get().timeout(limit)) return null;
-    final watch = Stopwatch()..start();
-    if (!await get().timeout(limit)) return null;
-    return watch.elapsedMilliseconds;
+    final first = used.elapsedMilliseconds;
+    try {
+      if (!await get().timeout(limit - used.elapsed)) return first;
+    } catch (_) {
+      // The server works but is slow: report the first answer.
+      return first;
+    }
+    return used.elapsedMilliseconds - first;
   } catch (_) {
     return null;
   } finally {
@@ -192,6 +201,64 @@ String _time(Duration? d) {
   return '${d.inSeconds}s';
 }
 
+/// The address sites see through the connection, hidden until tapped.
+class _IpLine extends ConsumerStatefulWidget {
+  final String details;
+  final bool showIp;
+  const _IpLine({required this.details, required this.showIp});
+
+  @override
+  ConsumerState<_IpLine> createState() => _IpLineState();
+}
+
+class _IpLineState extends ConsumerState<_IpLine> {
+  bool _show = false;
+
+  static String _mask(String ip) {
+    final sep = ip.contains(':') ? ':' : '.';
+    final parts = ip.split(sep);
+    return '${parts.first}$sep*$sep*$sep${parts.last}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ip = widget.showIp ? ref.watch(exitIpProvider).value?.ip : null;
+    return GestureDetector(
+      onTap: ip == null ? null : () => setState(() => _show = !_show),
+      child: Text(
+        [if (ip != null) _show ? ip : _mask(ip), widget.details].join(' · '),
+        maxLines: _show ? 2 : 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(color: Colors.white54),
+      ),
+    );
+  }
+}
+
+/// Protocol, transport and security of a share link, e.g. VLESS · TCP · REALITY.
+String _details(ServerItem server) {
+  final parts = [server.protocol];
+  try {
+    final config = server.config.trim();
+    if (config.startsWith('vmess://')) {
+      var body = config.substring(8).split('#').first;
+      body = base64.normalize(body);
+      final json = jsonDecode(utf8.decode(base64.decode(body))) as Map;
+      parts.addAll(['${json['net'] ?? ''}', '${json['tls'] ?? ''}']);
+    } else if (config.startsWith('vless://') ||
+        config.startsWith('trojan://')) {
+      final query = Uri.parse(config.split('#').first).queryParameters;
+      parts.addAll([query['type'] ?? 'tcp', query['security'] ?? '']);
+    }
+  } catch (_) {
+    // An unusual link: show the protocol alone.
+  }
+  return parts
+      .where((p) => p.isNotEmpty && p != 'none')
+      .map((p) => p.toUpperCase())
+      .join(' · ');
+}
+
 class _Home extends ConsumerWidget {
   final VoidCallback onPickServer;
   const _Home({required this.onPickServer});
@@ -285,9 +352,9 @@ class _Home extends ConsumerWidget {
                             ),
                           ),
                           if (server != null)
-                            Text(
-                              server.protocol.toUpperCase(),
-                              style: const TextStyle(color: Colors.white54),
+                            _IpLine(
+                              details: _details(server),
+                              showIp: on && !checking && !broken,
                             ),
                         ],
                       ),

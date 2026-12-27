@@ -2016,6 +2016,7 @@ class KeqdisVpnService : VpnService() {
             .setContentTitle(title)
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF4FC27F.toInt())
             .setContentIntent(contentIntent)
             .setOngoing(isConnected)
             .setAutoCancel(!isConnected)

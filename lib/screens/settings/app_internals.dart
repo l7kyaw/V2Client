@@ -658,39 +658,29 @@ class _AuthorGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    const avatar = 56.0;
     return ExpressiveGroup(
       children: [
         ExpressiveGroupTile(
           padding: const EdgeInsets.all(16),
-          onTap: () => _AuthorLink._openLink(context, _repoUrl),
+          onTap: () =>
+              _AuthorLink._openLink(context, 'https://t.me/GYP5009'),
           child: Row(
             children: [
-              DecoratedBox(
-                decoration: ShapeDecoration(
-                  image: const DecorationImage(
-                    image: AssetImage('assets/author.jpg'),
-                    fit: BoxFit.cover,
-                  ),
-                  shape: ExpressiveIconShapeTheme.of(context).border(avatar),
-                ),
-                child: const SizedBox.square(dimension: avatar),
-              ),
+              Image.asset('assets/v2/logo.png', width: 56, height: 56),
               const SizedBox(width: ExpressiveSpacing.large),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _author,
+                      'V2Client',
                       style: theme.textTheme
                           .emphasized(theme.textTheme.titleLarge)
                           ?.copyWith(color: AppTheme.text(context)),
                     ),
                     Text(
-                      _authorLogin,
+                      'Contact Tele : @ GYP5009',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: AppTheme.textLight(context),
                       ),
@@ -701,20 +691,16 @@ class _AuthorGroup extends StatelessWidget {
             ],
           ),
         ),
-        _AuthorLink(
-          icon: Icons.forum_rounded,
-          title: l10n.aboutTelegramChat,
-          url: _chatUrl,
-        ),
-        _AuthorLink(
-          icon: Icons.menu_book_rounded,
-          title: l10n.aboutDocs,
-          url: _docsUrl,
-        ),
         const _AuthorLink(
           icon: Icons.balance_rounded,
           title: 'GNU AGPL 3.0',
-          url: _licenseUrl,
+          url: 'https://github.com/l7kyaw/V2Client/blob/master/LICENSE',
+          showUrl: false,
+        ),
+        const _AuthorLink(
+          icon: Icons.code_rounded,
+          title: 'Based on keqdroid by $_authorLogin',
+          url: _repoUrl,
           showUrl: false,
         ),
       ],

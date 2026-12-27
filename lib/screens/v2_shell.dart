@@ -10,6 +10,7 @@ import '../models/app_settings.dart';
 import '../models/server_flag.dart';
 import '../models/server_item.dart';
 import '../providers/providers.dart';
+import '../services/exit_ip_service.dart';
 import '../tunnel/local_port_plan.dart';
 import '../services/vpn_engine.dart';
 import '../utils/local_vpn_proxy.dart';
@@ -48,8 +49,21 @@ final _checkProvider = FutureProvider.autoDispose<int?>((ref) async {
   return null;
 });
 
+/// Address and country of the exit, asked once the tunnel is known to work.
+final _exitProvider = FutureProvider.autoDispose<ExitIp?>((ref) async {
+  final delay = await ref.watch(_checkProvider.future);
+  if (delay == null || !ref.mounted) return null;
+  final port = ActiveLocalPorts().httpPort ??
+      ref.read(settingsNotifierProvider).value?.httpPort ??
+      const AppSettings().httpPort;
+  return ref.read(exitIpLookupProvider)(port);
+});
+
+/// Flags learned from the exit, kept while the app runs.
+final _knownFlags = <String, FlagArt>{};
+
 Future<int?> _urlTest(int port, Duration limit) async {
-  final url = Uri.parse('http://cp.cloudflare.com/generate_204');
+  final url = Uri.parse('https://cp.cloudflare.com/generate_204');
   final client = HttpClient()..connectionTimeout = limit;
   configureHttpClientForLocalVpnProxy(client, () => port);
 
@@ -79,15 +93,19 @@ Future<int?> _urlTest(int port, Duration limit) async {
   }
 }
 
-Widget _flag(ServerItem server) {
-  final flag = server.flag;
+Widget _flag(ServerItem server, FlagArt? exit) {
+  if (exit != null) _knownFlags[server.id] = exit;
+  final ServerFlag? flag = exit ?? _knownFlags[server.id] ?? server.flag;
   if (flag is FlagArt) {
-    return SizedBox(
-      width: 52,
-      height: 39,
-      child: ScalableImageWidget.fromSISource(
-        si: ScalableImageSource.fromSI(rootBundle, flag.assetPath),
-        fit: BoxFit.contain,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 52,
+        height: 39,
+        child: ScalableImageWidget.fromSISource(
+          si: ScalableImageSource.fromSI(rootBundle, flag.assetPath),
+          fit: BoxFit.cover,
+        ),
       ),
     );
   }
@@ -222,7 +240,7 @@ class _IpLineState extends ConsumerState<_IpLine> {
 
   @override
   Widget build(BuildContext context) {
-    final ip = widget.showIp ? ref.watch(exitIpProvider).value?.ip : null;
+    final ip = widget.showIp ? ref.watch(_exitProvider).value?.ip : null;
     return GestureDetector(
       onTap: ip == null ? null : () => setState(() => _show = !_show),
       child: Text(
@@ -235,9 +253,34 @@ class _IpLineState extends ConsumerState<_IpLine> {
   }
 }
 
+/// AmneziaWG version, told apart by the options the config uses.
+String _awgName(String config) {
+  bool has(String keys) => RegExp(
+        '^\\s*($keys)\\s*=',
+        multiLine: true,
+        caseSensitive: false,
+      ).hasMatch(config);
+  final ranged = RegExp(
+    r'^\s*PersistentKeepalive\s*=\s*\d+-\d+',
+    multiLine: true,
+    caseSensitive: false,
+  ).hasMatch(config);
+  if (ranged || has('headerprotectionkey|contentpaddingaddition|rekeyaftertime|rekeytimeout|rejectaftertime|keepalivetimeout|maxhandshakeattempts|randomtrailers|disablecookies')) return 'AWG 3.x';
+  final rangedHeaders = RegExp(
+    r'^\s*H[1-4]\s*=\s*\d+-\d+',
+    multiLine: true,
+    caseSensitive: false,
+  ).hasMatch(config);
+  if (rangedHeaders || has('s3|s4')) return 'AWG 2.0';
+  if (has('i[1-5]')) return 'AWG 1.5';
+  if (has('jc|s1|s2|h1')) return 'AWG 1.0';
+  return 'AWG';
+}
+
 /// Protocol, transport and security of a share link, e.g. VLESS · TCP · REALITY.
 String _details(ServerItem server) {
   final parts = [server.protocol];
+  if (server.protocol.toUpperCase() == 'AWG') return _awgName(server.config);
   try {
     final config = server.config.trim();
     if (config.startsWith('vmess://')) {
@@ -335,7 +378,12 @@ class _Home extends ConsumerWidget {
                 child: Row(
                   children: [
                     if (server != null) ...[
-                      _flag(server),
+                      _flag(
+                        server,
+                        on && !checking && !broken
+                            ? ref.watch(_exitProvider).value?.flag
+                            : null,
+                      ),
                       const SizedBox(width: 12),
                     ],
                     Expanded(
@@ -369,7 +417,7 @@ class _Home extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 52),
             Center(
               child: GestureDetector(
                 onTap: busy && status != VpnStatus.connecting
@@ -439,7 +487,7 @@ class _Home extends ConsumerWidget {
                     ],
                   ),
             Container(
-              margin: const EdgeInsets.only(top: 20),
+              margin: const EdgeInsets.only(top: 20, bottom: 18),
               padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: _box(24),
               child: Column(

@@ -36,7 +36,7 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <application
-        android:label="keqdroid"
+        android:label="V2Client"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/tv_banner"
@@ -152,13 +152,13 @@
         <!-- ContentProvider для синхронизации статуса VPN с Quick Settings tile -->
         <provider
             android:name=".VpnStatusProvider"
-            android:authorities="com.keqdroid.keqdroid.vpnstatus"
+            android:authorities="com.l7kyaw.v2client.vpnstatus"
             android:exported="false" />
 
         <!-- Quick Settings tile (Android 7.0+) -->
         <service
             android:name=".VpnQuickTileService"
-            android:label="keqdroid"
+            android:label="V2Client"
             android:icon="@drawable/ic_notification"
             android:exported="true"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
@@ -183,7 +183,7 @@
         <receiver
             android:name=".HomeWidgetProvider"
             android:exported="true"
-            android:label="keqdroid">
+            android:label="V2Client">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

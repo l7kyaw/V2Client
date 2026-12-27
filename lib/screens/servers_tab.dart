@@ -56,6 +56,8 @@ import '../models/subscription_card_theme.dart';
 import '../models/traffic_split.dart';
 import '../providers/halloween_provider.dart';
 import '../providers/providers.dart';
+import 'subscriptions_tab.dart';
+import 'v2_actions.dart';
 import '../providers/traffic_split_provider.dart';
 import '../services/auto_server_select.dart';
 import '../services/exit_ip_service.dart';
@@ -322,7 +324,8 @@ class _ConnectHeader extends ConsumerWidget {
 }
 
 class ServersTab extends ConsumerStatefulWidget {
-  const ServersTab({super.key});
+  final bool listOnly;
+  const ServersTab({super.key, this.listOnly = false});
 
   @override
   ConsumerState<ServersTab> createState() => _ServersTabState();
@@ -351,6 +354,10 @@ class _ServersTabState extends ConsumerState<ServersTab>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.listOnly) {
+      V2Actions.toggle = _toggleVpn;
+      V2Actions.addServer = () => _showAddServerDialog(context);
+    }
     VpnNativeBridge.registerLaunchHandler(_onNativeMethodCall);
     _waveCtrl = PacedClock()..repeat();
     _stateCtrl = AnimationController(
@@ -763,7 +770,9 @@ class _ServersTabState extends ConsumerState<ServersTab>
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     // ключи переносят шапку и список между раскладками при повороте вместе с состоянием
-    final header = RepaintBoundary(
+    final header = widget.listOnly
+        ? const _V2ListHeader()
+        : RepaintBoundary(
       child: _ConnectHeader(
         key: _headerKey,
         waveCtrl: _waveCtrl,
@@ -780,10 +789,10 @@ class _ServersTabState extends ConsumerState<ServersTab>
       ),
     );
     final listArea = _ListEdgeFade(
-      underPanel: modern && !twoPane,
+      underPanel: modern && !twoPane && !widget.listOnly,
       child: _ServersListPanel(
         key: _listKey,
-        topPadding: _listTopPadding,
+        topPadding: widget.listOnly ? 8 : _listTopPadding,
         onSelectServer: _selectServer,
         emptyState: _emptyState(),
       ),
@@ -1690,6 +1699,42 @@ class _PasteLinksSheetState extends ConsumerState<_PasteLinksSheet> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _V2ListHeader extends StatelessWidget {
+  const _V2ListHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 12, 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Servers',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+            ),
+            TextButton.icon(
+              icon: const Icon(Icons.link_rounded),
+              label: const Text('Sub links'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(),
+                    body: const SubscriptionsTab(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

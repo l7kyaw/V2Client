@@ -109,6 +109,7 @@ flutter:
     # Эти четыре значка, обычные и с точкой подключения, рисует
     # tool/make_desktop_icons.dart.
     - assets/icon.png
+    - assets/v2/logo.png
     - assets/geo/geoip-lite.dat
     - assets/bin/windows/geosite.dat
     - assets/icon_connected.png

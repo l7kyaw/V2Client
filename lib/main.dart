@@ -25,6 +25,7 @@ import 'package:keqdroid/screens/servers_tab.dart';
 import 'package:keqdroid/services/vpn_engine.dart';
 import 'package:keqdroid/screens/subscriptions_tab.dart';
 import 'package:keqdroid/screens/settings_tab.dart';
+import 'package:keqdroid/screens/v2_shell.dart';
 import 'package:keqdroid/services/linux_background_service.dart';
 import 'package:keqdroid/services/linux_deep_links.dart';
 import 'package:keqdroid/services/macos_autostart.dart';
@@ -285,6 +286,11 @@ class _VpnHomeScreenState extends ConsumerState<VpnHomeScreen> {
       vpnStateProvider.select((a) => a.value?.status == VpnStatus.connected),
     );
     final expanded = WindowBreakpoints.isExpandedMobile(context);
+    if (!expanded &&
+        !PlatformBootstrap.isDesktop &&
+        !PlatformBootstrap.isTelevision) {
+      return const V2Shell();
+    }
     final railAtLeft = Directionality.of(context) == TextDirection.ltr;
     final style = LiquidBarStyle.tryParse(
       ref.watch(

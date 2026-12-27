@@ -1,0 +1,328 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../providers/providers.dart';
+import '../services/vpn_engine.dart';
+import '../shared/ui/server_avatar.dart';
+import 'servers_tab.dart';
+import 'settings_tab.dart';
+import 'v2_actions.dart';
+
+const _green = Color(0xFF4FC27F);
+const _card = Color(0xFF15181C);
+const _line = Color(0xFF3A3F46);
+
+class V2Shell extends ConsumerStatefulWidget {
+  const V2Shell({super.key});
+
+  @override
+  ConsumerState<V2Shell> createState() => _V2ShellState();
+}
+
+class _V2ShellState extends ConsumerState<V2Shell> {
+  int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _select(0));
+  }
+
+  // ServersTab reads these to know whether it is on screen.
+  void _select(int tab) {
+    if (!mounted) return;
+    ref.read(homeTabIndexProvider.notifier).set(tab == 1 ? 0 : 1);
+    ref.read(homeTabPageProvider.notifier).set(tab == 1 ? 0.0 : 1.0);
+    setState(() => _tab = tab);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = <Widget>[
+      _Home(onPickServer: () => _select(1)),
+      const ServersTab(listOnly: true),
+      const SettingsTab(),
+    ];
+    return PopScope(
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _select(0);
+      },
+      child: Scaffold(
+        backgroundColor: _tab == 0 ? Colors.black : null,
+        resizeToAvoidBottomInset: false,
+        body: IndexedStack(
+          index: _tab,
+          children: [
+            for (var i = 0; i < pages.length; i++)
+              TickerMode(enabled: i == _tab, child: pages[i]),
+          ],
+        ),
+        bottomNavigationBar: SafeArea(
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+            height: 68,
+            decoration: _box(34),
+            child: Row(
+              children: [
+                _item(Icons.home_outlined, 'Home', 0),
+                _item(Icons.dns_outlined, 'Servers', 1),
+                _item(Icons.settings_outlined, 'Settings', 2),
+                _item(Icons.note_add_outlined, 'Config', 3),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _item(IconData icon, String label, int i) {
+    final color = i == _tab ? _green : Colors.white60;
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(34),
+        onTap: () => i == 3 ? V2Actions.addServer?.call() : _select(i),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: color),
+            Text(label, style: TextStyle(color: color, fontSize: 12)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+BoxDecoration _box(double radius) => BoxDecoration(
+      color: _card,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: _line),
+    );
+
+String _bytes(int? value) {
+  var v = (value ?? 0).toDouble();
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  var u = 0;
+  while (v >= 1024 && u < units.length - 1) {
+    v /= 1024;
+    u++;
+  }
+  return '${v.toStringAsFixed(u == 0 ? 0 : 1)} ${units[u]}';
+}
+
+String _time(Duration? d) {
+  if (d == null) return '0s';
+  if (d.inHours > 0) return '${d.inHours}h ${d.inMinutes % 60}m';
+  if (d.inMinutes > 0) return '${d.inMinutes}m ${d.inSeconds % 60}s';
+  return '${d.inSeconds}s';
+}
+
+class _Home extends ConsumerWidget {
+  final VoidCallback onPickServer;
+  const _Home({required this.onPickServer});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final vpn = ref.watch(vpnStateProvider).value;
+    final status = vpn?.status ?? VpnStatus.disconnected;
+    final server = ref.watch(serversProvider.select((s) => s.activeServer));
+    final switching = ref.watch(vpnServerSwitchInProgressProvider);
+    final on = status == VpnStatus.connected && !switching;
+    final busy = switching ||
+        status == VpnStatus.connecting ||
+        status == VpnStatus.disconnecting;
+    final label = busy
+        ? 'Please wait…'
+        : on
+            ? 'Connected'
+            : 'Disconnected';
+    final error = vpn?.errorMessage;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          children: [
+            Row(
+              children: [
+                Image.asset('assets/v2/logo.png', height: 56),
+                const SizedBox(width: 12),
+                const Flexible(
+                  child: Text.rich(
+                    TextSpan(
+                      text: 'V2Client',
+                      children: [
+                        TextSpan(
+                          text: '  |  Secure Fast',
+                          style: TextStyle(color: _green, fontSize: 16),
+                        ),
+                      ],
+                    ),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            GestureDetector(
+              onTap: onPickServer,
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: _box(36),
+                child: Row(
+                  children: [
+                    if (server != null) ...[
+                      ServerAvatar(
+                        flag: server.flag,
+                        protocol: server.protocol,
+                        size: 44,
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            server?.displayName ?? 'Select a server',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                            ),
+                          ),
+                          if (server != null)
+                            Text(
+                              server.protocol.toUpperCase(),
+                              style: const TextStyle(color: Colors.white54),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (server?.pingMs case final ping? when ping > 0)
+                      Text(
+                        '$ping ms',
+                        style: const TextStyle(color: _green, fontSize: 18),
+                      ),
+                    const Icon(Icons.chevron_right, color: Colors.white60),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 32),
+            Center(
+              child: GestureDetector(
+                onTap: busy && status != VpnStatus.connecting
+                    ? null
+                    : () => V2Actions.toggle?.call(status),
+                child: Container(
+                  width: 190,
+                  height: 190,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const RadialGradient(
+                      colors: [Color(0xFF32373E), Color(0xFF0E1013)],
+                    ),
+                    border: Border.all(
+                      color: on ? _green : _line,
+                      width: 4,
+                    ),
+                    boxShadow: [
+                      if (on)
+                        BoxShadow(
+                          color: _green.withValues(alpha: 0.35),
+                          blurRadius: 36,
+                        ),
+                    ],
+                  ),
+                  child: Icon(
+                    Icons.power_settings_new_rounded,
+                    size: 84,
+                    color: on ? _green : Colors.white54,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(color: Colors.white, fontSize: 18),
+                ),
+                if (on) ...[
+                  const SizedBox(width: 8),
+                  const Icon(Icons.check_circle, color: _green),
+                ],
+              ],
+            ),
+            if (error != null && !on && !busy)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  error,
+                  textAlign: TextAlign.center,
+                  maxLines: 4,
+                  style: const TextStyle(color: Colors.redAccent),
+                ),
+              ),
+            const SizedBox(height: 24),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: _box(24),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      _stat(Icons.arrow_downward,
+                          '${_bytes(on ? vpn?.downloadSpeed : 0)}/s'),
+                      _stat(Icons.arrow_upward,
+                          '${_bytes(on ? vpn?.uploadSpeed : 0)}/s'),
+                    ],
+                  ),
+                  const Divider(color: _line, indent: 20, endIndent: 20),
+                  Row(
+                    children: [
+                      _stat(Icons.data_usage,
+                          _bytes(on ? vpn?.totalDownload : 0)),
+                      _stat(Icons.schedule, _time(on ? vpn?.duration : null)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stat(IconData icon, String value) => Expanded(
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            children: [
+              const SizedBox(width: 8),
+              Icon(icon, color: _green),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(
+                  value,
+                  style: const TextStyle(color: Colors.white, fontSize: 16),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+}

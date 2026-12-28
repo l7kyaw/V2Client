@@ -1,3 +1,4 @@
+import '../models/known_flags.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -59,8 +60,6 @@ final _exitProvider = FutureProvider.autoDispose<ExitIp?>((ref) async {
   return ref.read(exitIpLookupProvider)(port);
 });
 
-/// Flags learned from the exit, kept while the app runs.
-final _knownFlags = <String, FlagArt>{};
 
 Future<int?> _urlTest(int port, Duration limit) async {
   const host = 'cp.cloudflare.com';
@@ -122,8 +121,8 @@ Future<int?> _urlTest(int port, Duration limit) async {
 }
 
 Widget _flag(ServerItem server, FlagArt? exit) {
-  if (exit != null) _knownFlags[server.id] = exit;
-  final ServerFlag? flag = exit ?? _knownFlags[server.id] ?? server.flag;
+  if (exit != null) rememberFlag(server.id, exit);
+  final ServerFlag? flag = exit ?? knownFlags[server.id] ?? server.flag;
   if (flag is FlagArt) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
@@ -376,7 +375,7 @@ class _Home extends ConsumerWidget {
         : (on && !checking && !broken
                 ? ref.watch(_exitProvider).value?.flag
                 : null) ??
-            _knownFlags[server.id] ??
+            knownFlags[server.id] ??
             server.flag;
     final country = flag is FlagArt
         ? _countries[flag.code] ?? flag.code.toUpperCase()
@@ -408,7 +407,12 @@ class _Home extends ConsumerWidget {
                           child: Text.rich(
                             TextSpan(text: 'V2Client', children: [
                               TextSpan(
-                                text: '  |  Secure Fast',
+                                text: '  |  ',
+                                style: TextStyle(
+                                    color: Color(0xFF8A929A), fontSize: 16),
+                              ),
+                              TextSpan(
+                                text: 'Secure Fast',
                                 style: TextStyle(color: _green, fontSize: 16),
                               ),
                             ]),
@@ -456,10 +460,17 @@ class _Home extends ConsumerWidget {
                     ),
                     const SizedBox(height: 18),
                     Stack(alignment: Alignment.center, children: [
-                      Image.asset('assets/v2/map.png',
-                          width: double.infinity,
-                          height: 230,
-                          fit: BoxFit.fill),
+                      SizedBox(
+                        height: 230,
+                        child: OverflowBox(
+                          maxWidth: MediaQuery.sizeOf(context).width,
+                          maxHeight: 330,
+                          child: Image.asset('assets/v2/map.png',
+                              width: MediaQuery.sizeOf(context).width,
+                              height: 330,
+                              fit: BoxFit.fill),
+                        ),
+                      ),
                       GestureDetector(
                         onTap: busy && status != VpnStatus.connecting
                             ? null

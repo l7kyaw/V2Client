@@ -18,6 +18,7 @@ import 'package:keqdroid/services/desktop_background_service.dart';
 import 'package:keqdroid/services/notification_service.dart';
 import 'package:keqdroid/services/prefs_recovery.dart';
 import 'package:keqdroid/models/app_settings.dart';
+import 'package:keqdroid/models/known_flags.dart';
 import 'package:keqdroid/providers/providers.dart';
 import 'package:keqdroid/providers/system_theme_provider.dart';
 import 'package:keqdroid/utils/system_theme.dart';
@@ -55,6 +56,7 @@ Future<void> main(List<String> args) async {
   await runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
+      await loadKnownFlags();
       if (Platform.isMacOS) {
         MacosAutostart.captureLaunchArgs(args);
       }

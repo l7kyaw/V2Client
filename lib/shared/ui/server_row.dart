@@ -1,3 +1,4 @@
+import '../../models/known_flags.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -129,7 +130,7 @@ class ServerRow extends StatelessWidget {
         : protocolColor.withValues(alpha: 0.15);
 
     Widget avatar = ServerAvatar(
-      flag: server.flag,
+      flag: server.flag ?? knownFlags[server.id],
       protocol: server.protocol,
       chainHops: isChain ? server.chainConfig!.hops.length : null,
     );

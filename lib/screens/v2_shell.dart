@@ -195,9 +195,7 @@ class _V2ShellState extends ConsumerState<V2Shell> {
             child: Row(
               children: [
                 _item(Icons.home_rounded, 'Home', 0),
-                _item(Icons.dns_rounded, 'Servers', 1),
-                _item(Icons.settings_rounded, 'Settings', 2),
-                _item(Icons.note_add_rounded, 'Config', 3),
+                                _item(Icons.settings_rounded, 'Settings', 2),
               ],
             ),
           ),
@@ -212,7 +210,7 @@ class _V2ShellState extends ConsumerState<V2Shell> {
     return Expanded(
       child: InkWell(
         borderRadius: BorderRadius.circular(30),
-        onTap: () => i == 3 ? V2Actions.addServer?.call() : _select(i),
+        onTap: () => _select(i),
         child: Container(
           margin: const EdgeInsets.all(5),
           decoration: BoxDecoration(
@@ -253,24 +251,6 @@ BoxDecoration _box(double radius, {bool bright = false}) => BoxDecoration(
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(color: Color(bright ? 0x80FFFFFF : 0x55FFFFFF)),
     );
-
-String _bytes(int? value) {
-  var v = (value ?? 0).toDouble();
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  var u = 0;
-  while (v >= 1024 && u < units.length - 1) {
-    v /= 1024;
-    u++;
-  }
-  return '${v.toStringAsFixed(u == 0 ? 0 : 1)} ${units[u]}';
-}
-
-String _time(Duration? d) {
-  if (d == null) return '0s';
-  if (d.inHours > 0) return '${d.inHours}h ${d.inMinutes % 60}m';
-  if (d.inMinutes > 0) return '${d.inMinutes}m ${d.inSeconds % 60}s';
-  return '${d.inSeconds}s';
-}
 
 /// The address sites see through the connection, hidden until tapped.
 class _IpLine extends ConsumerStatefulWidget {
@@ -388,6 +368,21 @@ class _Home extends ConsumerWidget {
                     : 'Connected';
     final error = vpn?.errorMessage;
 
+    final flag = server == null
+        ? null
+        : (on && !checking && !broken
+                ? ref.watch(_exitProvider).value?.flag
+                : null) ??
+            _knownFlags[server.id] ??
+            server.flag;
+    final country = flag is FlagArt
+        ? _countries[flag.code] ?? flag.code.toUpperCase()
+        : server?.displayName ?? '';
+    final d = (on ? vpn?.duration : null) ?? Duration.zero;
+    String two(int n) => n.toString().padLeft(2, '0');
+    String mbps(int? b) => ((on ? b ?? 0 : 0) * 8 / 1000000).toStringAsFixed(1);
+    const grey = TextStyle(color: Color(0xFF9AA3AD), fontSize: 13);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: SafeArea(
@@ -399,180 +394,164 @@ class _Home extends ConsumerWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    children: [
-            Row(
-              children: [
-                Image.asset('assets/v2/logo.png', height: 56),
-                const SizedBox(width: 12),
-                const Flexible(
-                  child: Text.rich(
-                    TextSpan(
-                      text: 'V2Client',
-                      children: [
-                        TextSpan(
-                          text: '  |  Secure Fast',
-                          style: TextStyle(color: _green, fontSize: 16),
+                  Column(children: [
+                    Row(children: [
+                      Image.asset('assets/v2/logo.png', height: 52),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text.rich(
+                            TextSpan(text: 'V2Client', children: [
+                              TextSpan(
+                                text: '  |  Secure Fast',
+                                style: TextStyle(color: _green, fontSize: 16),
+                              ),
+                            ]),
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
-                      ],
-                    ),
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            GestureDetector(
-              onTap: onPickServer,
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: _box(36, bright: true),
-                child: Row(
-                  children: [
-                    if (server != null) ...[
-                      _flag(
-                        server,
-                        on && !checking && !broken
-                            ? ref.watch(_exitProvider).value?.flag
-                            : null,
                       ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
+                      IconButton(
+                        onPressed: () => V2Actions.addServer?.call(),
+                        icon: const Icon(Icons.add,
+                            color: Colors.white70, size: 30),
+                      ),
+                    ]),
+                    const SizedBox(height: 16),
+                    _card(
+                      onPickServer,
+                      Row(children: [
+                        Expanded(
+                          child: Text(
                             server?.displayName ?? 'Select a server',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
+                            style: _title,
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right_rounded,
+                            color: Colors.white),
+                      ]),
+                    ),
+                  ]),
+                  Column(children: [
+                    const SizedBox(height: 16),
+                    Text(
+                      '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 40,
+                        fontWeight: FontWeight.bold,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    Stack(alignment: Alignment.center, children: [
+                      Image.asset('assets/v2/map.png',
+                          width: double.infinity, fit: BoxFit.fitWidth),
+                      GestureDetector(
+                        onTap: busy && status != VpnStatus.connecting
+                            ? null
+                            : () => V2Actions.toggle?.call(status),
+                        child: CustomPaint(
+                          painter: _Rings(on ? accent : _line),
+                          child: SizedBox.square(
+                            dimension: 210,
+                            child: Center(
+                              child: Container(
+                                width: 144,
+                                height: 144,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: on ? accent : const Color(0xFF1C2226),
+                                  boxShadow: [
+                                    if (on)
+                                      BoxShadow(
+                                        color: accent.withValues(alpha: 0.5),
+                                        blurRadius: 32,
+                                      ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                    Icons.power_settings_new_rounded,
+                                    size: 76,
+                                    color: Colors.white),
+                              ),
                             ),
                           ),
-                          if (server != null)
-                            _IpLine(
-                              details: _details(server),
-                              showIp: on && !checking && !broken,
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (server?.pingMs case final ping? when ping > 0)
-                      Text(
-                        '$ping ms',
-                        style: const TextStyle(color: _green, fontSize: 18),
-                      ),
-                    const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 28),
-                  ],
-                ),
-              ),
-            ),
-                    ],
-                  ),
-                  Column(
-                    children: [
-            Center(
-              child: GestureDetector(
-                onTap: busy && status != VpnStatus.connecting
-                    ? null
-                    : () => V2Actions.toggle?.call(status),
-                child: Container(
-                  width: 190,
-                  height: 190,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const RadialGradient(
-                      colors: [Color(0xFF32373E), Color(0xFF0E1013)],
-                    ),
-                    border: Border.all(
-                      color: on ? accent : _line,
-                      width: 4,
-                    ),
-                    boxShadow: [
-                      if (on)
-                        BoxShadow(
-                          color: accent.withValues(alpha: 0.35),
-                          blurRadius: 36,
                         ),
-                    ],
+                      ),
+                    ]),
+                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(Icons.circle,
+                          size: 12, color: on ? accent : Colors.grey),
+                      const SizedBox(width: 8),
+                      Text(label, style: _title),
+                    ]),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      children: [
+                        if (on && !checking)
+                          InkWell(
+                            onTap: () => ref.invalidate(_checkProvider),
+                            child: Text(
+                              broken ? '↻ Check config' : '↻ $delay ms',
+                              style: TextStyle(color: accent, fontSize: 14),
+                            ),
+                          ),
+                        Text('Download: ${mbps(vpn?.downloadSpeed)} Mbps',
+                            style: grey),
+                        Text('Upload: ${mbps(vpn?.uploadSpeed)} Mbps',
+                            style: grey),
+                      ],
+                    ),
+                    if (error != null && !on && !busy)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(error,
+                            textAlign: TextAlign.center,
+                            maxLines: 4,
+                            style: const TextStyle(color: Colors.redAccent)),
+                      ),
+                  ]),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 20, bottom: 8),
+                    child: _card(
+                      onPickServer,
+                      Row(children: [
+                        if (server != null) ...[
+                          _flag(server, flag is FlagArt ? flag : null),
+                          const SizedBox(width: 14),
+                        ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(server == null ? 'No server' : country,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _title),
+                              if (server != null)
+                                _IpLine(
+                                  details: _details(server),
+                                  showIp: on && !checking && !broken,
+                                ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right_rounded,
+                            color: Colors.white),
+                      ]),
+                    ),
                   ),
-                  child: Icon(
-                    Icons.power_settings_new_rounded,
-                    size: 84,
-                    color: on ? accent : Colors.white54,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(color: Colors.white, fontSize: 18),
-                ),
-                if (on && !checking) ...[
-                  const SizedBox(width: 8),
-                  Icon(broken ? Icons.error : Icons.check_circle, color: accent),
-                ],
-              ],
-            ),
-            if (on && !checking)
-              TextButton.icon(
-                onPressed: () => ref.invalidate(_checkProvider),
-                icon: Icon(Icons.refresh, size: 18, color: accent),
-                label: Text(
-                  broken ? 'Check the config or your internet' : '$delay ms',
-                  style: TextStyle(color: accent, fontSize: 15),
-                ),
-              ),
-            if (error != null && !on && !busy)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  error,
-                  textAlign: TextAlign.center,
-                  maxLines: 4,
-                  style: const TextStyle(color: Colors.redAccent),
-                ),
-              ),
-                    ],
-                  ),
-            Container(
-              margin: const EdgeInsets.only(top: 20, bottom: 36),
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              decoration: _box(24),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      _stat(Icons.arrow_downward,
-                          '${_bytes(on ? vpn?.downloadSpeed : 0)}/s'),
-                      _bar(),
-                      _stat(Icons.arrow_upward,
-                          '${_bytes(on ? vpn?.uploadSpeed : 0)}/s'),
-                    ],
-                  ),
-                  const Divider(color: _line, indent: 20, endIndent: 20),
-                  Row(
-                    children: [
-                      _stat(Icons.data_usage,
-                          _bytes(on ? vpn?.totalDownload : 0)),
-                      _bar(),
-                      _stat(Icons.schedule, _time(on ? vpn?.duration : null)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
                 ],
               ),
             ),
@@ -582,24 +561,53 @@ class _Home extends ConsumerWidget {
     );
   }
 
-  Widget _bar() => Container(width: 1, height: 36, color: _line);
-
-  Widget _stat(IconData icon, String value) => Expanded(
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Row(
-            children: [
-              const SizedBox(width: 8),
-              Icon(icon, color: _green),
-              const SizedBox(width: 12),
-              Flexible(
-                child: Text(
-                  value,
-                  style: const TextStyle(color: Colors.white, fontSize: 16),
-                ),
-              ),
-            ],
-          ),
+  Widget _card(VoidCallback onTap, Widget child) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          decoration: _box(28),
+          child: child,
         ),
       );
+}
+
+const _title = TextStyle(
+  color: Colors.white,
+  fontSize: 18,
+  fontWeight: FontWeight.w700,
+);
+
+const _countries = {
+  'sg': 'Singapore', 'mm': 'Myanmar', 'th': 'Thailand', 'jp': 'Japan',
+  'us': 'United States', 'gb': 'United Kingdom', 'de': 'Germany',
+  'nl': 'Netherlands', 'fr': 'France', 'hk': 'Hong Kong', 'tw': 'Taiwan',
+  'kr': 'South Korea', 'in': 'India', 'my': 'Malaysia', 'vn': 'Vietnam',
+};
+
+/// Two thin rings and a brighter arc around the power button.
+class _Rings extends CustomPainter {
+  final Color color;
+  const _Rings(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2;
+    final pen = Paint()..style = PaintingStyle.stroke;
+    canvas.drawCircle(c, r, pen..color = color.withValues(alpha: 0.25));
+    canvas.drawCircle(c, r - 16, pen..color = color.withValues(alpha: 0.45));
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r - 16),
+      -1.57,
+      4.7,
+      false,
+      pen
+        ..color = color
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Rings old) => old.color != color;
 }

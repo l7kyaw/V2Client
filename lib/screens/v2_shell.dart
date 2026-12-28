@@ -442,7 +442,9 @@ class _Home extends ConsumerWidget {
                             color: Colors.white),
                       ]),
                     ),
-                    const SizedBox(height: 24),
+                  ]),
+                  Column(children: [
+                    const SizedBox(height: 16),
                     Text(
                       '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}',
                       style: const TextStyle(
@@ -452,12 +454,12 @@ class _Home extends ConsumerWidget {
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
-                  ]),
-                  Column(children: [
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 28),
                     Stack(alignment: Alignment.center, children: [
                       Image.asset('assets/v2/map.png',
-                          width: double.infinity, fit: BoxFit.fitWidth),
+                          width: double.infinity,
+                          height: 180,
+                          fit: BoxFit.fill),
                       GestureDetector(
                         onTap: busy && status != VpnStatus.connecting
                             ? null
@@ -528,7 +530,7 @@ class _Home extends ConsumerWidget {
                       ),
                   ]),
                   Padding(
-                    padding: const EdgeInsets.only(top: 20, bottom: 8),
+                    padding: const EdgeInsets.only(top: 20, bottom: 28),
                     child: _card(
                       onPickServer,
                       Row(children: [

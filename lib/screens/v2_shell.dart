@@ -189,7 +189,7 @@ class _V2ShellState extends ConsumerState<V2Shell> {
         ),
         bottomNavigationBar: Container(
           decoration: const BoxDecoration(
-            color: Color(0xFF12181A),
+            color: Color(0xFF000000),
             border: Border(top: BorderSide(color: Color(0x22FFFFFF))),
           ),
           child: SafeArea(
@@ -209,7 +209,7 @@ class _V2ShellState extends ConsumerState<V2Shell> {
 
   Widget _item(IconData icon, String label, int i) {
     final selected = i == _tab;
-    const grey = Color(0xFF9AA3AD);
+    const grey = Color(0xFFE6E9EC);
     return Expanded(
       child: InkWell(
         onTap: () => _select(i),
@@ -454,11 +454,11 @@ class _Home extends ConsumerWidget {
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 18),
                     Stack(alignment: Alignment.center, children: [
                       Image.asset('assets/v2/map.png',
                           width: double.infinity,
-                          height: 180,
+                          height: 230,
                           fit: BoxFit.fill),
                       GestureDetector(
                         onTap: busy && status != VpnStatus.connecting
@@ -528,9 +528,10 @@ class _Home extends ConsumerWidget {
                             maxLines: 4,
                             style: const TextStyle(color: Colors.redAccent)),
                       ),
+                    const SizedBox(height: 48),
                   ]),
                   Padding(
-                    padding: const EdgeInsets.only(top: 20, bottom: 28),
+                    padding: const EdgeInsets.only(top: 20, bottom: 40),
                     child: _card(
                       onPickServer,
                       Row(children: [
@@ -557,7 +558,6 @@ class _Home extends ConsumerWidget {
                         const Icon(Icons.chevron_right_rounded,
                             color: Colors.white),
                       ]),
-                      glow: true,
                     ),
                   ),
                 ],

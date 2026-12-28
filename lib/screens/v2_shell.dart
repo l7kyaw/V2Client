@@ -187,16 +187,19 @@ class _V2ShellState extends ConsumerState<V2Shell> {
               TickerMode(enabled: i == _tab, child: pages[i]),
           ],
         ),
-        bottomNavigationBar: SafeArea(
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-            height: 70,
-            decoration: _box(34),
-            child: Row(
-              children: [
+        bottomNavigationBar: Container(
+          decoration: const BoxDecoration(
+            color: Color(0xFF12181A),
+            border: Border(top: BorderSide(color: Color(0x22FFFFFF))),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 72,
+              child: Row(children: [
                 _item(Icons.home_rounded, 'Home', 0),
-                                _item(Icons.settings_rounded, 'Settings', 2),
-              ],
+                _item(Icons.settings_rounded, 'Settings', 2),
+              ]),
             ),
           ),
         ),
@@ -206,32 +209,32 @@ class _V2ShellState extends ConsumerState<V2Shell> {
 
   Widget _item(IconData icon, String label, int i) {
     final selected = i == _tab;
-    final color = selected ? _green : Colors.white;
+    const grey = Color(0xFF9AA3AD);
     return Expanded(
       child: InkWell(
-        borderRadius: BorderRadius.circular(30),
         onTap: () => _select(i),
-        child: Container(
-          margin: const EdgeInsets.all(5),
-          decoration: BoxDecoration(
-            color: selected ? const Color(0x26FFFFFF) : null,
-            borderRadius: BorderRadius.circular(30),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, color: color, size: 26),
-              Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 60,
+              height: 32,
+              decoration: BoxDecoration(
+                color: selected ? const Color(0x334FC27F) : null,
+                borderRadius: BorderRadius.circular(16),
               ),
-            ],
-          ),
+              child: Icon(icon, color: selected ? _green : grey, size: 24),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: TextStyle(
+                color: selected ? Colors.white : grey,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -439,9 +442,7 @@ class _Home extends ConsumerWidget {
                             color: Colors.white),
                       ]),
                     ),
-                  ]),
-                  Column(children: [
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 24),
                     Text(
                       '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}',
                       style: const TextStyle(
@@ -451,6 +452,9 @@ class _Home extends ConsumerWidget {
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
+                  ]),
+                  Column(children: [
+                    const SizedBox(height: 16),
                     Stack(alignment: Alignment.center, children: [
                       Image.asset('assets/v2/map.png',
                           width: double.infinity, fit: BoxFit.fitWidth),
@@ -487,6 +491,7 @@ class _Home extends ConsumerWidget {
                         ),
                       ),
                     ]),
+                    const SizedBox(height: 18),
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Icon(Icons.circle,
                           size: 12, color: on ? accent : Colors.grey),
@@ -550,6 +555,7 @@ class _Home extends ConsumerWidget {
                         const Icon(Icons.chevron_right_rounded,
                             color: Colors.white),
                       ]),
+                      glow: true,
                     ),
                   ),
                 ],
@@ -561,12 +567,40 @@ class _Home extends ConsumerWidget {
     );
   }
 
-  Widget _card(VoidCallback onTap, Widget child) => GestureDetector(
+  /// Clear glass card with a bright rim; [glow] adds the green top left edge.
+  Widget _card(VoidCallback onTap, Widget child, {bool glow = false}) =>
+      GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          decoration: _box(28),
-          child: child,
+          padding: const EdgeInsets.all(1.8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                glow ? _green : const Color(0xF2FFFFFF),
+                const Color(0xCCFFFFFF),
+                const Color(0xF2FFFFFF),
+              ],
+              stops: const [0, 0.3, 1],
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x30FFFFFF),
+                blurRadius: 10,
+                blurStyle: BlurStyle.outer,
+              ),
+            ],
+          ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF070C0C),
+              borderRadius: BorderRadius.circular(22.2),
+            ),
+            child: child,
+          ),
         ),
       );
 }
@@ -596,16 +630,12 @@ class _Rings extends CustomPainter {
     final pen = Paint()..style = PaintingStyle.stroke;
     canvas.drawCircle(c, r, pen..color = color.withValues(alpha: 0.25));
     canvas.drawCircle(c, r - 16, pen..color = color.withValues(alpha: 0.45));
-    canvas.drawArc(
-      Rect.fromCircle(center: c, radius: r - 16),
-      -1.57,
-      4.7,
-      false,
-      pen
-        ..color = color
-        ..strokeWidth = 4
-        ..strokeCap = StrokeCap.round,
-    );
+    canvas.drawCircle(
+        c,
+        r - 16,
+        pen
+          ..color = color
+          ..strokeWidth = 4);
   }
 
   @override

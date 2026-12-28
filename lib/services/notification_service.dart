@@ -27,7 +27,7 @@ class NotificationService {
 
     final plugin = FlutterLocalNotificationsPlugin();
     const androidInit = AndroidInitializationSettings(
-      '@drawable/ic_notification',
+      '@drawable/ic_v2_status',
     );
     await plugin.initialize(
       settings: const InitializationSettings(android: androidInit),
@@ -64,7 +64,7 @@ class NotificationService {
       channelDescription: 'VPN connection control and status',
       importance: Importance.low,
       priority: Priority.low,
-      icon: '@drawable/ic_notification',
+      icon: '@drawable/ic_v2_status',
       ongoing: isConnected,
       autoCancel: !isConnected,
       playSound: false,
@@ -107,7 +107,7 @@ class NotificationService {
   }) async {
     final plugin = FlutterLocalNotificationsPlugin();
     const androidInit = AndroidInitializationSettings(
-      '@drawable/ic_notification',
+      '@drawable/ic_v2_status',
     );
     await plugin.initialize(
       settings: const InitializationSettings(android: androidInit),
@@ -127,7 +127,7 @@ class NotificationService {
       channelDescription: 'Subscription expiry and quota warnings',
       importance: Importance.defaultImportance,
       priority: Priority.defaultPriority,
-      icon: '@drawable/ic_notification',
+      icon: '@drawable/ic_v2_status',
       autoCancel: true,
       styleInformation: BigTextStyleInformation(body),
     );

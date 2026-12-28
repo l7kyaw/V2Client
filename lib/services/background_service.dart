@@ -105,7 +105,7 @@ Future<void> _showUpdateNotification({
   final plugin = FlutterLocalNotificationsPlugin();
 
   const androidInit = AndroidInitializationSettings(
-    '@drawable/ic_notification',
+    '@drawable/ic_v2_status',
   );
   await plugin.initialize(
     settings: const InitializationSettings(android: androidInit),
@@ -137,7 +137,7 @@ Future<void> _showUpdateNotification({
         channelDescription: 'Background subscription refresh results',
         importance: Importance.low,
         priority: Priority.low,
-        icon: '@drawable/ic_notification',
+        icon: '@drawable/ic_v2_status',
         playSound: false,
         enableVibration: false,
       ),

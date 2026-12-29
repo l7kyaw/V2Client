@@ -370,15 +370,16 @@ class _Home extends ConsumerWidget {
     final delay = checking ? null : check?.value;
     final broken = on && !checking && delay == null;
     final accent = broken ? Colors.redAccent : _green;
+    final my = Localizations.localeOf(context).languageCode == 'my';
     final label = busy
-        ? 'Please wait…'
+        ? (my ? 'ခဏစောင့်ပါ…' : 'Please wait…')
         : !on
-            ? 'Disconnected'
+            ? (my ? 'ချိတ်ဆက်မထားပါ' : 'Disconnected')
             : checking
-                ? 'Checking…'
+                ? (my ? 'စစ်ဆေးနေသည်…' : 'Checking…')
                 : broken
-                    ? 'Config error'
-                    : 'Connected';
+                    ? (my ? 'Config မှားနေသည်' : 'Config error')
+                    : (my ? 'ချိတ်ဆက်ပြီး' : 'Connected');
     final error = vpn?.errorMessage;
 
     final flag = server == null
@@ -389,7 +390,9 @@ class _Home extends ConsumerWidget {
             knownFlags[server.id] ??
             server.flag;
     final country = flag is FlagArt
-        ? _countries[flag.code] ?? flag.code.toUpperCase()
+        ? (my ? _countriesMy[flag.code] : null) ??
+            _countries[flag.code] ??
+            flag.code.toUpperCase()
         : server?.displayName ?? '';
     final d = (on ? vpn?.duration : null) ?? Duration.zero;
     String two(int n) => n.toString().padLeft(2, '0');
@@ -486,7 +489,7 @@ class _Home extends ConsumerWidget {
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 40,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -575,7 +578,10 @@ class _Home extends ConsumerWidget {
                       onPickServer,
                       Row(children: [
                         if (server != null) ...[
-                          _flag(server, flag is FlagArt ? flag : null, 48),
+                          ClipOval(
+                            child: _flag(
+                                server, flag is FlagArt ? flag : null, 40),
+                          ),
                           const SizedBox(width: 14),
                         ],
                         Expanded(
@@ -649,9 +655,9 @@ class _Home extends ConsumerWidget {
   Widget _card(VoidCallback onTap, Widget child) => GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFF1C1D21),
+            color: const Color(0xB31C1D21),
             borderRadius: BorderRadius.circular(18),
           ),
           child: child,
@@ -664,6 +670,13 @@ const _title = TextStyle(
   fontSize: 18,
   fontWeight: FontWeight.w700,
 );
+
+const _countriesMy = {
+  'sg': 'စင်ကာပူ', 'mm': 'မြန်မာ', 'th': 'ထိုင်း', 'jp': 'ဂျပန်',
+  'us': 'အမေရိကန်', 'gb': 'ဗြိတိန်', 'de': 'ဂျာမနီ', 'nl': 'နယ်သာလန်',
+  'fr': 'ပြင်သစ်', 'hk': 'ဟောင်ကောင်', 'tw': 'ထိုင်ဝမ်',
+  'kr': 'တောင်ကိုရီးယား', 'in': 'အိန္ဒိယ', 'my': 'မလေးရှား', 'vn': 'ဗီယက်နမ်',
+};
 
 const _countries = {
   'sg': 'Singapore', 'mm': 'Myanmar', 'th': 'Thailand', 'jp': 'Japan',

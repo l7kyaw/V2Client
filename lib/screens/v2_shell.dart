@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -634,14 +635,34 @@ class _Wave extends StatefulWidget {
   State<_Wave> createState() => _WaveState();
 }
 
-class _WaveState extends State<_Wave> with SingleTickerProviderStateMixin {
-  late final _move = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 3),
-  )..repeat();
+class _WaveState extends State<_Wave> {
+  // 20 frames a second instead of the screen's refresh rate, to save battery
+  final _move = ValueNotifier<double>(0);
+  Timer? _timer;
+  bool _visible = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 50), (_) {
+      final state = WidgetsBinding.instance.lifecycleState;
+      // nothing to draw in the background or behind another tab
+      if (!_visible || (state != null && state != AppLifecycleState.resumed)) {
+        return;
+      }
+      _move.value = (_move.value + 1 / 60) % 1;
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _visible = TickerMode.of(context);
+  }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _move.dispose();
     super.dispose();
   }
@@ -661,7 +682,7 @@ class _WaveState extends State<_Wave> with SingleTickerProviderStateMixin {
 }
 
 class _Bars extends CustomPainter {
-  final Animation<double> move;
+  final ValueListenable<double> move;
   final Color color;
   final double level;
   _Bars(this.move, this.color, this.level) : super(repaint: move);

@@ -312,10 +312,7 @@ class _LanguageSettingsCard extends ConsumerWidget {
     final options = <(String code, String label)>[
       ('system', l10n.settingsLanguageSystem),
       ('en', l10n.settingsLanguageEnglish),
-      ('ru', l10n.settingsLanguageRussian),
-      ('de', l10n.settingsLanguageGerman),
-      ('zh', l10n.settingsLanguageChinese),
-      ('fa', l10n.settingsLanguageFarsi),
+      ('my', l10n.settingsLanguageBurmese),
     ];
 
     showModalBottomSheet<void>(

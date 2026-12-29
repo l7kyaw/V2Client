@@ -5,10 +5,7 @@ import '../models/app_settings.dart';
 String appLanguageLabel(AppSettings settings, {required String systemLabel}) {
   return switch (settings.appLanguageCode) {
     'en' => 'English',
-    'ru' => 'Русский',
-    'de' => 'Deutsch',
-    'zh' => '中文',
-    'fa' => 'فارسی',
+    'my' => 'မြန်မာ',
     _ => systemLabel,
   };
 }
@@ -24,7 +21,11 @@ Locale resolveAppLocale(
   }
   if (device != null) {
     for (final l in supported) {
-      if (l.languageCode == device.languageCode) return l;
+      // the other translations are hidden in V2Client
+      if (l.languageCode == device.languageCode &&
+          const ['en', 'my'].contains(l.languageCode)) {
+        return l;
+      }
     }
   }
   return const Locale('en');
@@ -33,10 +34,7 @@ Locale resolveAppLocale(
 Locale? localeFromSettings(AppSettings settings) {
   return switch (settings.appLanguageCode) {
     'en' => const Locale('en'),
-    'ru' => const Locale('ru'),
-    'de' => const Locale('de'),
-    'zh' => const Locale('zh'),
-    'fa' => const Locale('fa'),
+    'my' => const Locale('my'),
     _ => null,
   };
 }

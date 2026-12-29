@@ -120,24 +120,27 @@ Future<int?> _urlTest(int port, Duration limit) async {
   }
 }
 
-Widget _flag(ServerItem server, FlagArt? exit) {
+Widget _flag(ServerItem server, FlagArt? exit, [double size = 28]) {
   if (exit != null) rememberFlag(server.id, exit);
   final ServerFlag? flag = exit ?? knownFlags[server.id] ?? server.flag;
   if (flag is FlagArt) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: SizedBox.square(
-        dimension: 28,
+        dimension: size,
         child: ScalableImageWidget.fromSISource(
           si: ScalableImageSource.fromSI(rootBundle, flag.assetPath),
           fit: BoxFit.cover,
           // a little left of centre, so hoist-side emblems stay whole
-          alignment: const Alignment(-0.5, 0),
+          // Myanmar's star sits in the middle of the flag
+          alignment: flag.code == 'mm'
+              ? Alignment.center
+              : const Alignment(-0.5, 0),
         ),
       ),
     );
   }
-  return ServerAvatar(flag: flag, protocol: server.protocol, size: 28);
+  return ServerAvatar(flag: flag, protocol: server.protocol, size: size);
 }
 
 class V2Shell extends ConsumerStatefulWidget {
@@ -441,7 +444,7 @@ class _Home extends ConsumerWidget {
                         icon: SizedBox.square(
                           dimension: 28,
                           child: Stack(alignment: Alignment.center, children: [
-                            for (final size in const [Size(24, 4.5), Size(4.5, 24)])
+                            for (final size in const [Size(23, 3.5), Size(3.5, 23)])
                               Container(
                                 width: size.width,
                                 height: size.height,
@@ -483,7 +486,7 @@ class _Home extends ConsumerWidget {
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 40,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -572,7 +575,7 @@ class _Home extends ConsumerWidget {
                       onPickServer,
                       Row(children: [
                         if (server != null) ...[
-                          _flag(server, flag is FlagArt ? flag : null),
+                          _flag(server, flag is FlagArt ? flag : null, 48),
                           const SizedBox(width: 14),
                         ],
                         Expanded(

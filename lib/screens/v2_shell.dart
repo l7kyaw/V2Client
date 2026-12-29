@@ -349,6 +349,14 @@ class _Home extends ConsumerWidget {
     final vpn = ref.watch(vpnStateProvider).value;
     final status = vpn?.status ?? VpnStatus.disconnected;
     final server = ref.watch(serversProvider.select((s) => s.activeServer));
+    // subscription servers show the subscription's name, manual ones their own
+    final subId = server?.subscriptionId;
+    final subName = ref
+        .watch(subscriptionsProvider)
+        .value
+        ?.where((x) => x.id == subId)
+        .firstOrNull
+        ?.name;
     final switching = ref.watch(vpnServerSwitchInProgressProvider);
     final on = status == VpnStatus.connected && !switching;
     final busy = switching ||
@@ -387,7 +395,11 @@ class _Home extends ConsumerWidget {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
-      child: SafeArea(
+      child: Stack(children: [
+        Positioned.fill(
+          child: Image.asset('assets/v2/map_bg.png', fit: BoxFit.cover),
+        ),
+        SafeArea(
         child: LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
@@ -434,9 +446,14 @@ class _Home extends ConsumerWidget {
                     _card(
                       onPickServer,
                       Row(children: [
+                        if (subName != null) ...[
+                          const Icon(Icons.link_rounded,
+                              color: _green, size: 22),
+                          const SizedBox(width: 10),
+                        ],
                         Expanded(
                           child: Text(
-                            server?.displayName ?? 'Select a server',
+                            subName ?? server?.displayName ?? 'Select a server',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: _title,
@@ -460,17 +477,6 @@ class _Home extends ConsumerWidget {
                     ),
                     const SizedBox(height: 18),
                     Stack(alignment: Alignment.center, children: [
-                      SizedBox(
-                        height: 230,
-                        child: OverflowBox(
-                          maxWidth: MediaQuery.sizeOf(context).width,
-                          maxHeight: 330,
-                          child: Image.asset('assets/v2/map.png',
-                              width: MediaQuery.sizeOf(context).width,
-                              height: 330,
-                              fit: BoxFit.fill),
-                        ),
-                      ),
                       GestureDetector(
                         onTap: busy && status != VpnStatus.connecting
                             ? null
@@ -577,43 +583,20 @@ class _Home extends ConsumerWidget {
           ),
         ),
       ),
+      ]),
     );
   }
 
-  /// Clear glass card with a bright rim; [glow] adds the green top left edge.
-  Widget _card(VoidCallback onTap, Widget child, {bool glow = false}) =>
-      GestureDetector(
+  /// Flat dark grey card.
+  Widget _card(VoidCallback onTap, Widget child) => GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(1.8),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                glow ? _green : const Color(0xF2FFFFFF),
-                const Color(0xCCFFFFFF),
-                const Color(0xF2FFFFFF),
-              ],
-              stops: const [0, 0.3, 1],
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x30FFFFFF),
-                blurRadius: 10,
-                blurStyle: BlurStyle.outer,
-              ),
-            ],
+            color: const Color(0xFF1C1D21),
+            borderRadius: BorderRadius.circular(18),
           ),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-            decoration: BoxDecoration(
-              color: const Color(0xFF070C0C),
-              borderRadius: BorderRadius.circular(22.2),
-            ),
-            child: child,
-          ),
+          child: child,
         ),
       );
 }

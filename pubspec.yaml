@@ -111,6 +111,7 @@ flutter:
     - assets/icon.png
     - assets/v2/logo.png
     - assets/v2/map.png
+    - assets/v2/map_bg.png
     - assets/geo/geoip-lite.dat
     - assets/bin/windows/geosite.dat
     - assets/icon_connected.png

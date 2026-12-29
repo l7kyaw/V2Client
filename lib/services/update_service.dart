@@ -207,6 +207,8 @@ class UpdateService {
     required bool viaLocalProxy,
     required int httpPort,
   }) async {
+    // V2Client is a fork: the upstream APK would install as a second app
+    if (Platform.isAndroid) return null;
     final dio = _buildDio(viaLocalProxy: viaLocalProxy, httpPort: httpPort);
     try {
       final currentVersion = await _getCurrentVersion();

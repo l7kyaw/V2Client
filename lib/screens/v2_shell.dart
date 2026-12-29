@@ -2,6 +2,7 @@ import '../models/known_flags.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -167,7 +168,7 @@ class _V2ShellState extends ConsumerState<V2Shell> {
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      _Home(onPickServer: () => _select(1)),
+      TickerMode(enabled: _tab == 0, child: _Home(onPickServer: () => _select(1))),
       const ServersTab(listOnly: true),
       const SettingsTab(),
     ];
@@ -545,7 +546,16 @@ class _Home extends ConsumerWidget {
                             maxLines: 4,
                             style: const TextStyle(color: Colors.redAccent)),
                       ),
-                    const SizedBox(height: 48),
+                    SizedBox(
+                      height: 56,
+                      child: on
+                          ? _Wave(
+                              color: Colors.white,
+                              bytes: (vpn?.downloadSpeed ?? 0) +
+                                  (vpn?.uploadSpeed ?? 0),
+                            )
+                          : null,
+                    ),
                   ]),
                   Padding(
                     padding: const EdgeInsets.only(top: 20, bottom: 40),
@@ -613,6 +623,72 @@ const _countries = {
   'nl': 'Netherlands', 'fr': 'France', 'hk': 'Hong Kong', 'tw': 'Taiwan',
   'kr': 'South Korea', 'in': 'India', 'my': 'Malaysia', 'vn': 'Vietnam',
 };
+
+/// Bars that rise and fall while connected, taller when there is traffic.
+class _Wave extends StatefulWidget {
+  final Color color;
+  final int bytes;
+  const _Wave({required this.color, required this.bytes});
+
+  @override
+  State<_Wave> createState() => _WaveState();
+}
+
+class _WaveState extends State<_Wave> with SingleTickerProviderStateMixin {
+  late final _move = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 3),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _move.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+        child: CustomPaint(
+          size: const Size(double.infinity, 56),
+          painter: _Bars(
+            _move,
+            widget.color,
+            // idle stays low, about 500 KB/s fills the height
+            0.3 + 0.7 * (widget.bytes / 500000).clamp(0.0, 1.0),
+          ),
+        ),
+      );
+}
+
+class _Bars extends CustomPainter {
+  final Animation<double> move;
+  final Color color;
+  final double level;
+  _Bars(this.move, this.color, this.level) : super(repaint: move);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const n = 56;
+    final step = size.width * 0.8 / n;
+    final t = move.value * 2 * math.pi;
+    final pen = Paint()
+      ..color = color
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < n; i++) {
+      // whole multiples of t so the loop has no jump
+      final v = (math.sin(i * 0.55 + t * 2) * math.sin(i * 0.23 - t * 3)).abs();
+      final edge = math.sin(math.pi * (i + 0.5) / n);
+      final h = 3 + (size.height - 8) * level * edge * (0.25 + 0.75 * v);
+      final x = size.width * 0.1 + step * (i + 0.5);
+      canvas.drawLine(
+          Offset(x, size.height - 2), Offset(x, size.height - 2 - h), pen);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Bars old) => old.color != color || old.level != level;
+}
 
 /// Two thin rings and a brighter arc around the power button.
 class _Rings extends CustomPainter {

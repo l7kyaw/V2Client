@@ -2,9 +2,7 @@ import '../models/known_flags.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -440,12 +438,24 @@ class _Home extends ConsumerWidget {
                       ),
                       IconButton(
                         onPressed: () => V2Actions.addServer?.call(),
-                        icon: const Icon(Icons.add,
-                            color: Colors.white70, size: 30),
+                        icon: SizedBox.square(
+                          dimension: 28,
+                          child: Stack(alignment: Alignment.center, children: [
+                            for (final size in const [Size(24, 4.5), Size(4.5, 24)])
+                              Container(
+                                width: size.width,
+                                height: size.height,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                              ),
+                          ]),
+                        ),
                       ),
                     ]),
                     const SizedBox(height: 16),
-                    _card(
+                    _nameBox(
                       onPickServer,
                       Row(children: [
                         if (subName != null) ...[
@@ -547,15 +557,7 @@ class _Home extends ConsumerWidget {
                             maxLines: 4,
                             style: const TextStyle(color: Colors.redAccent)),
                       ),
-                    SizedBox(
-                      height: 56,
-                      child: on
-                          ? _Graph(
-                              down: vpn?.downloadSpeed ?? 0,
-                              up: vpn?.uploadSpeed ?? 0,
-                            )
-                          : null,
-                    ),
+                    const SizedBox(height: 56),
                   ]),
                   Padding(
                     padding: const EdgeInsets.only(top: 20, bottom: 40),
@@ -570,10 +572,25 @@ class _Home extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(server == null ? 'No server' : country,
+                              Container(
+                                margin: const EdgeInsets.only(bottom: 6),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 3),
+                                decoration: const ShapeDecoration(
+                                  color: Color(0xFF2B2F45),
+                                  shape: StadiumBorder(),
+                                ),
+                                child: Text(
+                                  server == null ? 'No server' : country,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: _title),
+                                  style: const TextStyle(
+                                    color: Color(0xFF8C9BFF),
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
                               if (server != null)
                                 _IpLine(
                                   details: _details(server),
@@ -596,6 +613,27 @@ class _Home extends ConsumerWidget {
       ]),
     );
   }
+
+  /// Clear glass box with a bright rim, for the config name.
+  Widget _nameBox(VoidCallback onTap, Widget child) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF070C0C),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: const Color(0xF2FFFFFF), width: 1.8),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x30FFFFFF),
+                blurRadius: 10,
+                blurStyle: BlurStyle.outer,
+              ),
+            ],
+          ),
+          child: child,
+        ),
+      );
 
   /// Flat dark grey card.
   Widget _card(VoidCallback onTap, Widget child) => GestureDetector(
@@ -623,97 +661,6 @@ const _countries = {
   'nl': 'Netherlands', 'fr': 'France', 'hk': 'Hong Kong', 'tw': 'Taiwan',
   'kr': 'South Korea', 'in': 'India', 'my': 'Malaysia', 'vn': 'Vietnam',
 };
-
-/// Total speed over the last 30 seconds as one white line. It only
-/// repaints when a new sample arrives, so there is no running animation.
-class _Graph extends StatefulWidget {
-  final int down;
-  final int up;
-  const _Graph({required this.down, required this.up});
-
-  @override
-  State<_Graph> createState() => _GraphState();
-}
-
-class _GraphState extends State<_Graph> {
-  static const _points = 30;
-  final _down = List<int>.filled(_points, 0, growable: true);
-  final _up = List<int>.filled(_points, 0, growable: true);
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      _down
-        ..removeAt(0)
-        ..add(widget.down);
-      _up
-        ..removeAt(0)
-        ..add(widget.up);
-      final state = WidgetsBinding.instance.lifecycleState;
-      // keep the history, skip drawing when nobody can see it
-      if (TickerMode.of(context) &&
-          (state == null || state == AppLifecycleState.resumed)) {
-        setState(() {});
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(
-        child: CustomPaint(
-          size: const Size(double.infinity, 56),
-          painter: _Lines(List.of(_down), List.of(_up)),
-        ),
-      );
-}
-
-class _Lines extends CustomPainter {
-  final List<int> down;
-  final List<int> up;
-  const _Lines(this.down, this.up);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // at least 100 KB/s full scale, so idle noise stays flat
-    final top = math.max(100000, [...down, ...up].reduce(math.max));
-    // one smooth white line for download and upload together
-    final path = Path();
-    var last = Offset.zero;
-    for (var i = 0; i < down.length; i++) {
-      final value = math.min(down[i] + up[i], top);
-      final p = Offset(
-        size.width * i / (down.length - 1),
-        size.height - 4 - (size.height - 8) * value / top,
-      );
-      if (i == 0) {
-        path.moveTo(p.dx, p.dy);
-      } else {
-        final mid = (last.dx + p.dx) / 2;
-        path.cubicTo(mid, last.dy, mid, p.dy, p.dx, p.dy);
-      }
-      last = p;
-    }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_Lines old) =>
-      !listEquals(old.down, down) || !listEquals(old.up, up);
-}
 
 /// Two thin rings and a brighter arc around the power button.
 class _Rings extends CustomPainter {

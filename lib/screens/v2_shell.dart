@@ -655,7 +655,7 @@ class _Home extends ConsumerWidget {
   Widget _card(VoidCallback onTap, Widget child) => GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
           decoration: BoxDecoration(
             color: const Color(0xB31C1D21),
             borderRadius: BorderRadius.circular(18),

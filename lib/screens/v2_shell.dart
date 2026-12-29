@@ -487,7 +487,7 @@ class _Home extends ConsumerWidget {
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 30),
                     Stack(alignment: Alignment.center, children: [
                       GestureDetector(
                         onTap: busy && status != VpnStatus.connecting
@@ -530,21 +530,28 @@ class _Home extends ConsumerWidget {
                       Text(label, style: _title),
                     ]),
                     const SizedBox(height: 8),
+                    if (on && !checking)
+                      InkWell(
+                        onTap: () => ref.invalidate(_checkProvider),
+                        child: Text(
+                          broken ? '↻ Check config' : '↻ $delay ms',
+                          style: TextStyle(
+                            // slow answers stand out in orange
+                            color: !broken && (delay ?? 0) > 200
+                                ? Colors.orange
+                                : accent,
+                            fontSize: 18,
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 14),
                     Wrap(
                       alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 12,
+                      spacing: 10,
                       children: [
-                        if (on && !checking)
-                          InkWell(
-                            onTap: () => ref.invalidate(_checkProvider),
-                            child: Text(
-                              broken ? '↻ Check config' : '↻ $delay ms',
-                              style: TextStyle(color: accent, fontSize: 14),
-                            ),
-                          ),
                         Text('Download: ${mbps(vpn?.downloadSpeed)} Mbps',
                             style: grey),
+                        const Text('•', style: grey),
                         Text('Upload: ${mbps(vpn?.uploadSpeed)} Mbps',
                             style: grey),
                       ],
@@ -557,7 +564,7 @@ class _Home extends ConsumerWidget {
                             maxLines: 4,
                             style: const TextStyle(color: Colors.redAccent)),
                       ),
-                    const SizedBox(height: 56),
+                    const SizedBox(height: 28),
                   ]),
                   Padding(
                     padding: const EdgeInsets.only(top: 20, bottom: 40),

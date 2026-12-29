@@ -550,10 +550,9 @@ class _Home extends ConsumerWidget {
                     SizedBox(
                       height: 56,
                       child: on
-                          ? _Wave(
-                              color: Colors.white,
-                              bytes: (vpn?.downloadSpeed ?? 0) +
-                                  (vpn?.uploadSpeed ?? 0),
+                          ? _Graph(
+                              down: vpn?.downloadSpeed ?? 0,
+                              up: vpn?.uploadSpeed ?? 0,
                             )
                           : null,
                     ),
@@ -625,45 +624,45 @@ const _countries = {
   'kr': 'South Korea', 'in': 'India', 'my': 'Malaysia', 'vn': 'Vietnam',
 };
 
-/// Bars that rise and fall while connected, taller when there is traffic.
-class _Wave extends StatefulWidget {
-  final Color color;
-  final int bytes;
-  const _Wave({required this.color, required this.bytes});
+/// Total speed over the last 30 seconds as one white line. It only
+/// repaints when a new sample arrives, so there is no running animation.
+class _Graph extends StatefulWidget {
+  final int down;
+  final int up;
+  const _Graph({required this.down, required this.up});
 
   @override
-  State<_Wave> createState() => _WaveState();
+  State<_Graph> createState() => _GraphState();
 }
 
-class _WaveState extends State<_Wave> {
-  // 20 frames a second instead of the screen's refresh rate, to save battery
-  final _move = ValueNotifier<double>(0);
+class _GraphState extends State<_Graph> {
+  static const _points = 30;
+  final _down = List<int>.filled(_points, 0, growable: true);
+  final _up = List<int>.filled(_points, 0, growable: true);
   Timer? _timer;
-  bool _visible = true;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 50), (_) {
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      _down
+        ..removeAt(0)
+        ..add(widget.down);
+      _up
+        ..removeAt(0)
+        ..add(widget.up);
       final state = WidgetsBinding.instance.lifecycleState;
-      // nothing to draw in the background or behind another tab
-      if (!_visible || (state != null && state != AppLifecycleState.resumed)) {
-        return;
+      // keep the history, skip drawing when nobody can see it
+      if (TickerMode.of(context) &&
+          (state == null || state == AppLifecycleState.resumed)) {
+        setState(() {});
       }
-      _move.value = (_move.value + 1 / 60) % 1;
     });
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _visible = TickerMode.of(context);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    _move.dispose();
     super.dispose();
   }
 
@@ -671,44 +670,49 @@ class _WaveState extends State<_Wave> {
   Widget build(BuildContext context) => RepaintBoundary(
         child: CustomPaint(
           size: const Size(double.infinity, 56),
-          painter: _Bars(
-            _move,
-            widget.color,
-            // idle stays low, about 500 KB/s fills the height
-            0.3 + 0.7 * (widget.bytes / 500000).clamp(0.0, 1.0),
-          ),
+          painter: _Lines(List.of(_down), List.of(_up)),
         ),
       );
 }
 
-class _Bars extends CustomPainter {
-  final ValueListenable<double> move;
-  final Color color;
-  final double level;
-  _Bars(this.move, this.color, this.level) : super(repaint: move);
+class _Lines extends CustomPainter {
+  final List<int> down;
+  final List<int> up;
+  const _Lines(this.down, this.up);
 
   @override
   void paint(Canvas canvas, Size size) {
-    const n = 56;
-    final step = size.width * 0.8 / n;
-    final t = move.value * 2 * math.pi;
-    final pen = Paint()
-      ..color = color
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-    for (var i = 0; i < n; i++) {
-      // whole multiples of t so the loop has no jump
-      final v = (math.sin(i * 0.55 + t * 2) * math.sin(i * 0.23 - t * 3)).abs();
-      final edge = math.sin(math.pi * (i + 0.5) / n);
-      final h = 3 + (size.height - 8) * level * edge * (0.25 + 0.75 * v);
-      final x = size.width * 0.1 + step * (i + 0.5);
-      canvas.drawLine(
-          Offset(x, size.height - 2), Offset(x, size.height - 2 - h), pen);
+    // at least 100 KB/s full scale, so idle noise stays flat
+    final top = math.max(100000, [...down, ...up].reduce(math.max));
+    // one smooth white line for download and upload together
+    final path = Path();
+    var last = Offset.zero;
+    for (var i = 0; i < down.length; i++) {
+      final value = math.min(down[i] + up[i], top);
+      final p = Offset(
+        size.width * i / (down.length - 1),
+        size.height - 4 - (size.height - 8) * value / top,
+      );
+      if (i == 0) {
+        path.moveTo(p.dx, p.dy);
+      } else {
+        final mid = (last.dx + p.dx) / 2;
+        path.cubicTo(mid, last.dy, mid, p.dy, p.dx, p.dy);
+      }
+      last = p;
     }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
   }
 
   @override
-  bool shouldRepaint(_Bars old) => old.color != color || old.level != level;
+  bool shouldRepaint(_Lines old) =>
+      !listEquals(old.down, down) || !listEquals(old.up, up);
 }
 
 /// Two thin rings and a brighter arc around the power button.

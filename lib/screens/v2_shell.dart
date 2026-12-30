@@ -442,7 +442,7 @@ class _Home extends ConsumerWidget {
                         icon: SizedBox.square(
                           dimension: 28,
                           child: Stack(alignment: Alignment.center, children: [
-                            for (final size in const [Size(23, 3.5), Size(3.5, 23)])
+                            for (final size in const [Size(22, 2.5), Size(2.5, 22)])
                               Container(
                                 width: size.width,
                                 height: size.height,
@@ -617,7 +617,12 @@ class _Home extends ConsumerWidget {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          decoration: _cardBox,
+          // fully rounded with a faint rim
+          decoration: BoxDecoration(
+            color: const Color(0xB31C1D21),
+            borderRadius: BorderRadius.circular(40),
+            border: Border.all(color: const Color(0x40FFFFFF)),
+          ),
           child: child,
         ),
       );
@@ -633,11 +638,10 @@ class _Home extends ConsumerWidget {
       );
 }
 
-/// One look for both boxes: dark grey with a thin, faint rim.
+/// Flat dark grey, no rim.
 final _cardBox = BoxDecoration(
   color: const Color(0xB31C1D21),
   borderRadius: BorderRadius.circular(18),
-  border: Border.all(color: const Color(0x33FFFFFF)),
 );
 
 const _title = TextStyle(

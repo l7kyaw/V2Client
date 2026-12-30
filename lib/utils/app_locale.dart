@@ -6,6 +6,10 @@ String appLanguageLabel(AppSettings settings, {required String systemLabel}) {
   return switch (settings.appLanguageCode) {
     'en' => 'English',
     'my' => 'မြန်မာ',
+    'ru' => 'Русский',
+    'de' => 'Deutsch',
+    'zh' => '中文',
+    'fa' => 'فارسی',
     _ => systemLabel,
   };
 }
@@ -21,11 +25,7 @@ Locale resolveAppLocale(
   }
   if (device != null) {
     for (final l in supported) {
-      // the other translations are hidden in V2Client
-      if (l.languageCode == device.languageCode &&
-          const ['en', 'my'].contains(l.languageCode)) {
-        return l;
-      }
+      if (l.languageCode == device.languageCode) return l;
     }
   }
   return const Locale('en');
@@ -35,6 +35,10 @@ Locale? localeFromSettings(AppSettings settings) {
   return switch (settings.appLanguageCode) {
     'en' => const Locale('en'),
     'my' => const Locale('my'),
+    'ru' => const Locale('ru'),
+    'de' => const Locale('de'),
+    'zh' => const Locale('zh'),
+    'fa' => const Locale('fa'),
     _ => null,
   };
 }

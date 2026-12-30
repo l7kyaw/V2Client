@@ -631,7 +631,12 @@ class KeqdroidApp extends ConsumerWidget {
         },
         locale: locale,
         localeResolutionCallback: (deviceLocale, supported) =>
-            resolveAppLocale(locale, deviceLocale, supported),
+            resolveAppLocale(
+              locale,
+              deviceLocale,
+              // the other translations are hidden in V2Client
+              supported.where((l) => const ['en', 'my'].contains(l.languageCode)),
+            ),
         localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,

@@ -22,7 +22,6 @@ import 'settings_tab.dart';
 import 'v2_actions.dart';
 
 const _green = Color(0xFF4FC27F);
-const _line = Color(0xFF3A3F46);
 
 /// Delay through the running core, in ms, like a URL test in Hiddify:
 /// the second request on an open connection is the one that is timed.
@@ -199,8 +198,8 @@ class _V2ShellState extends ConsumerState<V2Shell> {
             child: SizedBox(
               height: 72,
               child: Row(children: [
-                _item(Icons.home_rounded, 'Home', 0),
-                _item(Icons.settings_rounded, 'Settings', 2),
+                _item(Icons.home_outlined, 'Home', 0),
+                _item(Icons.settings_outlined, 'Settings', 2),
               ]),
             ),
           ),
@@ -211,27 +210,19 @@ class _V2ShellState extends ConsumerState<V2Shell> {
 
   Widget _item(IconData icon, String label, int i) {
     final selected = i == _tab;
-    const grey = Color(0xFFE6E9EC);
+    const grey = Color(0xFF9AA0A6);
     return Expanded(
       child: InkWell(
         onTap: () => _select(i),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 60,
-              height: 32,
-              decoration: BoxDecoration(
-                color: selected ? const Color(0x334FC27F) : null,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(icon, color: selected ? _green : grey, size: 24),
-            ),
+            Icon(icon, color: selected ? _green : grey, size: 28),
             const SizedBox(height: 4),
             Text(
               label,
               style: TextStyle(
-                color: selected ? Colors.white : grey,
+                color: selected ? _green : grey,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
@@ -385,7 +376,11 @@ class _Home extends ConsumerWidget {
     final flag = server == null
         ? null
         : (on && !checking && !broken
-                ? ref.watch(_exitProvider).value?.flag
+                ? ref.watch(_exitProvider).whenOrNull(
+                    skipLoadingOnReload: false,
+                    skipLoadingOnRefresh: false,
+                    data: (e) => e?.flag,
+                  )
                 : null) ??
             knownFlags[server.id] ??
             server.flag;
@@ -499,22 +494,28 @@ class _Home extends ConsumerWidget {
                         onTap: busy && status != VpnStatus.connecting
                             ? null
                             : () => V2Actions.toggle?.call(status),
-                        child: CustomPaint(
-                          painter: _Rings(on ? accent : _line),
-                          child: SizedBox.square(
+                        child: SizedBox.square(
                             dimension: 210,
                             child: Center(
                               child: Container(
-                                width: 144,
-                                height: 144,
+                                width: 156,
+                                height: 156,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: on ? accent : const Color(0xFF1C2226),
+                                  color: on
+                                      ? (broken
+                                          ? accent
+                                          : const Color(0xFF1FA34A))
+                                      : const Color(0xFF26282C),
                                   boxShadow: [
                                     if (on)
                                       BoxShadow(
-                                        color: accent.withValues(alpha: 0.5),
-                                        blurRadius: 32,
+                                        color: (broken
+                                                ? accent
+                                                : const Color(0xFF1FA34A))
+                                            .withValues(alpha: 0.45),
+                                        blurRadius: 40,
+                                        spreadRadius: 4,
                                       ),
                                   ],
                                 ),
@@ -526,7 +527,6 @@ class _Home extends ConsumerWidget {
                             ),
                           ),
                         ),
-                      ),
                     ]),
                     const SizedBox(height: 18),
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -588,25 +588,10 @@ class _Home extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                margin: const EdgeInsets.only(bottom: 6),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 3),
-                                decoration: const ShapeDecoration(
-                                  color: Color(0xFF2B2F45),
-                                  shape: StadiumBorder(),
-                                ),
-                                child: Text(
-                                  server == null ? 'No server' : country,
+                              Text(server == null ? 'No server' : country,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Color(0xFF8C9BFF),
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
+                                  style: _title),
                               if (server != null)
                                 _IpLine(
                                   details: _details(server),
@@ -636,7 +621,7 @@ class _Home extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           decoration: BoxDecoration(
-            color: const Color(0xFF070C0C),
+            color: const Color(0xFF0B0B0C),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: const Color(0xF2FFFFFF), width: 1.8),
             boxShadow: const [
@@ -685,26 +670,3 @@ const _countries = {
   'kr': 'South Korea', 'in': 'India', 'my': 'Malaysia', 'vn': 'Vietnam',
 };
 
-/// Two thin rings and a brighter arc around the power button.
-class _Rings extends CustomPainter {
-  final Color color;
-  const _Rings(this.color);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width / 2;
-    final pen = Paint()..style = PaintingStyle.stroke;
-    canvas.drawCircle(c, r, pen..color = color.withValues(alpha: 0.25));
-    canvas.drawCircle(c, r - 16, pen..color = color.withValues(alpha: 0.45));
-    canvas.drawCircle(
-        c,
-        r - 16,
-        pen
-          ..color = color
-          ..strokeWidth = 4);
-  }
-
-  @override
-  bool shouldRepaint(_Rings old) => old.color != color;
-}

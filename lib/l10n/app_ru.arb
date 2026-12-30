@@ -1643,5 +1643,6 @@
   "settingsRoutingPresetAiTitle": "Нейросети",
   "settingsRoutingPresetMessengersTitle": "Мессенджеры",
   "settingsRoutingPresetStreamingTitle": "Видео и музыка",
-  "settingsRoutingPresetGamesTitle": "Игры"
+  "settingsRoutingPresetGamesTitle": "Игры",
+  "settingsLanguageBurmese": "Бирманский"
 }

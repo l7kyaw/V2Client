@@ -541,12 +541,9 @@ class _Home extends ConsumerWidget {
                         onTap: () => ref.invalidate(_checkProvider),
                         child: Text(
                           broken ? '↻ Check config' : '↻ $delay ms',
-                          style: TextStyle(
-                            // slow answers stand out in orange
-                            color: !broken && (delay ?? 0) > 200
-                                ? Colors.orange
-                                : accent,
-                            fontSize: 18,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
                           ),
                         ),
                       ),
@@ -615,23 +612,12 @@ class _Home extends ConsumerWidget {
     );
   }
 
-  /// Clear glass box with a bright rim, for the config name.
+  /// Box for the config name, styled like the server card.
   Widget _nameBox(VoidCallback onTap, Widget child) => GestureDetector(
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          decoration: BoxDecoration(
-            color: const Color(0xFF0B0B0C),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xF2FFFFFF), width: 1.8),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x30FFFFFF),
-                blurRadius: 10,
-                blurStyle: BlurStyle.outer,
-              ),
-            ],
-          ),
+          decoration: _cardBox,
           child: child,
         ),
       );
@@ -641,14 +627,18 @@ class _Home extends ConsumerWidget {
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-          decoration: BoxDecoration(
-            color: const Color(0xB31C1D21),
-            borderRadius: BorderRadius.circular(18),
-          ),
+          decoration: _cardBox,
           child: child,
         ),
       );
 }
+
+/// One look for both boxes: dark grey with a thin, faint rim.
+final _cardBox = BoxDecoration(
+  color: const Color(0xB31C1D21),
+  borderRadius: BorderRadius.circular(18),
+  border: Border.all(color: const Color(0x33FFFFFF)),
+);
 
 const _title = TextStyle(
   color: Colors.white,

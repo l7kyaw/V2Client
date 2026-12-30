@@ -580,10 +580,11 @@ class _AppearanceThemesTab extends ConsumerWidget {
               children: _controls(context, l10n, isDesktop, systemBrightness),
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            sliver: _ThemePresetGrid(current: current, onSave: onSave),
-          ),
+          if (_showColorThemes)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              sliver: _ThemePresetGrid(current: current, onSave: onSave),
+            ),
         ],
       ),
     );
@@ -654,23 +655,28 @@ class _AppearanceThemesTab extends ConsumerWidget {
           ),
         ],
       ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-        child: Text(
-          l10n.themePaletteHint,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: AppTheme.textLight(context),
-            height: 1.35,
+      if (_showColorThemes) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+          child: Text(
+            l10n.themePaletteHint,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppTheme.textLight(context),
+              height: 1.35,
+            ),
           ),
         ),
-      ),
-      ExpressiveSectionHeader(
-        l10n.themeColorThemesTitle,
-        icon: Icons.palette_rounded,
-      ),
+        ExpressiveSectionHeader(
+          l10n.themeColorThemesTitle,
+          icon: Icons.palette_rounded,
+        ),
+      ],
     ];
   }
 }
+
+/// V2Client hides the colour theme cards.
+const _showColorThemes = false;
 
 class _UiScalePicker extends StatefulWidget {
   final double value;

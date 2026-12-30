@@ -691,16 +691,11 @@ class _AuthorGroup extends StatelessWidget {
             ],
           ),
         ),
+        // one row for the licence, keeping the credit to the original author
         const _AuthorLink(
           icon: Icons.balance_rounded,
-          title: 'GNU AGPL 3.0',
+          title: 'GNU AGPL 3.0 · keqdroid © $_authorLogin',
           url: 'https://github.com/l7kyaw/V2Client/blob/master/LICENSE',
-          showUrl: false,
-        ),
-        const _AuthorLink(
-          icon: Icons.code_rounded,
-          title: 'Based on keqdroid by $_authorLogin',
-          url: _repoUrl,
           showUrl: false,
         ),
       ],

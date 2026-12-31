@@ -472,6 +472,22 @@ class _Home extends ConsumerWidget {
                             style: _title,
                           ),
                         ),
+                        if (on && !broken && !checking)
+                          Container(
+                            margin: const EdgeInsets.only(left: 8, right: 8),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 3),
+                            decoration: ShapeDecoration(
+                              color: _green.withValues(alpha: 0.15),
+                              shape: StadiumBorder(
+                                side: BorderSide(
+                                    color: _green.withValues(alpha: 0.35)),
+                              ),
+                            ),
+                            child: Text(my ? 'သုံးနေသည်' : 'Active',
+                                style: const TextStyle(
+                                    color: _green, fontSize: 13)),
+                          ),
                         const Icon(Icons.chevron_right_rounded,
                             color: Colors.white),
                       ]),
@@ -550,13 +566,24 @@ class _Home extends ConsumerWidget {
                     const SizedBox(height: 14),
                     Wrap(
                       alignment: WrapAlignment.center,
-                      spacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
                       children: [
-                        Text('Download: ${mbps(vpn?.downloadSpeed)} Mbps',
-                            style: grey),
-                        const Text('•', style: grey),
-                        Text('Upload: ${mbps(vpn?.uploadSpeed)} Mbps',
-                            style: grey),
+                        // a white arrow where the colon was
+                        Row(mainAxisSize: MainAxisSize.min, children: [
+                          const Text('Download', style: grey),
+                          const Icon(Icons.arrow_downward_rounded,
+                              color: Colors.white, size: 16),
+                          Text(' ${mbps(vpn?.downloadSpeed)} Mbps', style: grey),
+                        ]),
+                        const Text('|', style: grey),
+                        // a white arrow where the colon was
+                        Row(mainAxisSize: MainAxisSize.min, children: [
+                          const Text('Upload', style: grey),
+                          const Icon(Icons.arrow_upward_rounded,
+                              color: Colors.white, size: 16),
+                          Text(' ${mbps(vpn?.uploadSpeed)} Mbps', style: grey),
+                        ]),
                       ],
                     ),
                     if (error != null && !on && !busy)

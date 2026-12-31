@@ -61,7 +61,9 @@ final _exitProvider = FutureProvider.autoDispose<ExitIp?>((ref) async {
 
 
 Future<int?> _urlTest(int port, Duration limit) async {
-  const host = 'cp.cloudflare.com';
+  // the same site the list's ping uses: a Cloudflare Worker server cannot
+  // reach Cloudflare's own test host, though the config works elsewhere
+  const host = 'connectivitycheck.gstatic.com';
   Socket? socket;
 
   // One tunnel, written by hand so the timed request cannot open a new one.

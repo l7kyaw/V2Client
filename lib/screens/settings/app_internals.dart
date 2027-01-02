@@ -674,7 +674,7 @@ class _AuthorGroup extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'V2Client',
+                      'V2Net',
                       style: theme.textTheme
                           .emphasized(theme.textTheme.titleLarge)
                           ?.copyWith(color: AppTheme.text(context)),

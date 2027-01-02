@@ -1,7 +1,7 @@
 name: V2Client APK
 on:
   push:
-    branches: [master]
+    branches: [master, full]
   workflow_dispatch:
 jobs:
   build:

@@ -32,7 +32,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.l7kyaw.v2client"
+        applicationId = "com.l7kyaw.v2net"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

@@ -420,7 +420,7 @@ class _Home extends ConsumerWidget {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text.rich(
-                            TextSpan(text: 'V2Client', children: [
+                            TextSpan(text: 'V2Net', children: [
                               TextSpan(
                                 text: '  |  ',
                                 style: TextStyle(

@@ -9,7 +9,7 @@ import android.net.Uri
 class VpnStatusProvider : ContentProvider() {
 
     companion object {
-        const val AUTHORITY = "com.l7kyaw.v2client.vpnstatus"
+        const val AUTHORITY = "com.l7kyaw.v2net.vpnstatus"
         val STATUS_URI: Uri = Uri.parse("content://$AUTHORITY/status")
     }
 

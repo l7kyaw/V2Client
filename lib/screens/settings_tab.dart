@@ -147,6 +147,9 @@ part 'settings/xray_core_settings.dart';
 double _settingsListInset() =>
     PlatformBootstrap.isDesktop ? 16 : tabContentHorizontalInset();
 
+/// V2Client has no backup: it would export paid configs.
+const _showBackup = false;
+
 class SettingsTab extends ConsumerWidget {
   const SettingsTab({super.key});
 
@@ -240,6 +243,7 @@ class SettingsTab extends ConsumerWidget {
                         const SizedBox(height: 16),
                         ExpressiveGroup(
                           children: [
+                            if (_showBackup)
                             _SettingsCard(
                               title: l10n.settingsBackupRestore,
                               subtitle: l10n.settingsBackupRestoreSubtitle,

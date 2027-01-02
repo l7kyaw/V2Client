@@ -441,21 +441,19 @@ class _Home extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      IconButton(
+                      FilledButton(
                         onPressed: () => V2Actions.addServer?.call(),
-                        icon: SizedBox.square(
-                          dimension: 28,
-                          child: Stack(alignment: Alignment.center, children: [
-                            for (final size in const [Size(22, 2.5), Size(2.5, 22)])
-                              Container(
-                                width: size.width,
-                                height: size.height,
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                              ),
-                          ]),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF1FA34A),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                        ),
+                        child: Text(
+                          Localizations.localeOf(context).languageCode == 'my'
+                              ? 'ကိုယ်ပိုင်ဆာဗာဝယ်ယူရန်'
+                              : 'Buy Private Server',
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ]),

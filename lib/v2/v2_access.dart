@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/subscription.dart';
 import '../providers/providers.dart';
 
+const _freeName = 'Free!!Public!!Server';
 const _freeUrl = 'https://ts-sub.mrvpn-reality.workers.dev';
 const _paidUrl = 'https://v2client-sub.mrvpn-reality.workers.dev/paid/';
 const _buyUrl = 'https://t.me/GYP5009';
@@ -13,10 +14,20 @@ const _buyUrl = 'https://t.me/GYP5009';
 Future<void> ensureFreeSub(WidgetRef ref) async {
   try {
     final subs = await ref.read(subscriptionsProvider.future);
-    if (subs.any((s) => s.url.startsWith(_freeUrl))) return;
+    final old = subs.where((s) => s.url.startsWith(_freeUrl)).firstOrNull;
+    if (old != null) {
+      // earlier builds called it just "Free"
+      if (old.name == 'Free') {
+        await ref
+            .read(storageProvider)
+            .upsertSubscription(old.copyWith(name: _freeName));
+        ref.invalidate(subscriptionsProvider);
+      }
+      return;
+    }
     await ref
         .read(subscriptionsProvider.notifier)
-        .add(const Subscription(id: 'v2free', name: 'Free', url: _freeUrl));
+        .add(const Subscription(id: 'v2free', name: _freeName, url: _freeUrl));
   } catch (_) {}
 }
 

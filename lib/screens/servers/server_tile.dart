@@ -2,6 +2,9 @@ part of '../servers_tab.dart';
 
 const _trailingSlotSize = 32.0;
 
+/// V2Client does not let users read or change a server's config.
+const _showConfig = false;
+
 // кружок выдавливается каплей из угла флага, а уходит в край флага на месте: обратный путь
 // показывал точку, которая ползла по флагу к середине
 class _AutoSkipBadge extends StatefulWidget {
@@ -525,7 +528,7 @@ class _ServerTile extends ConsumerWidget {
                       ],
                     ),
                   )
-                else
+                else if (_showConfig)
                   _CopyableAddress(
                     text: '${server.address}:${server.port}',
                     onCopied: () => Navigator.pop(context),
@@ -615,7 +618,7 @@ class _ServerTile extends ConsumerWidget {
                             );
                           },
                         )
-                      else
+                      else if (_showConfig)
                         ExpressiveActionTile(
                           icon: Icons.tune_rounded,
                           title: l10n.serversEditConfig,
@@ -631,6 +634,7 @@ class _ServerTile extends ConsumerWidget {
                             );
                           },
                         ),
+                      if (_showConfig)
                       ExpressiveActionTile(
                         icon: Icons.link_rounded,
                         title: l10n.serversCopyConfig,

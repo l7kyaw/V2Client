@@ -56,6 +56,7 @@ import '../models/subscription_card_theme.dart';
 import '../models/traffic_split.dart';
 import '../providers/halloween_provider.dart';
 import '../providers/providers.dart';
+import '../v2/v2_access.dart';
 import 'subscriptions_tab.dart';
 import 'v2_actions.dart';
 import '../providers/traffic_split_provider.dart';
@@ -145,6 +146,9 @@ Widget _serversStatusText(
     style: textTheme.bodyMedium?.copyWith(color: AppTheme.textLight(context)),
   );
 }
+
+/// Off in V2Client: users get servers from the free list or a code.
+const _manualConfig = false;
 
 class _ConnectHeader extends ConsumerWidget {
   const _ConnectHeader({
@@ -356,7 +360,7 @@ class _ServersTabState extends ConsumerState<ServersTab>
     WidgetsBinding.instance.addObserver(this);
     if (widget.listOnly) {
       V2Actions.toggle = _toggleVpn;
-      V2Actions.addServer = () => _showAddServerDialog(context);
+      V2Actions.addServer = () => showV2Access(context);
     }
     VpnNativeBridge.registerLaunchHandler(_onNativeMethodCall);
     _waveCtrl = PacedClock()..repeat();
@@ -865,7 +869,7 @@ class _ServersTabState extends ConsumerState<ServersTab>
     final floating = FloatingBar.shown(context);
     final owned = FloatingBar.owns(context);
     if (owned) {
-      FloatingBar.actions[0] = () => _showAddServerDialog(context);
+      FloatingBar.actions[0] = () => showV2Access(context);
     }
     return ValueListenableBuilder<double>(
       valueListenable: FloatingBar.bottomInset,
@@ -888,7 +892,9 @@ class _ServersTabState extends ConsumerState<ServersTab>
                       heroTag: 'servers_add_server_fab',
                       backgroundColor: AppTheme.accentContainer(fabContext),
                       foregroundColor: AppTheme.onAccentContainer(fabContext),
-                      onPressed: () => _showAddServerDialog(context),
+                      onPressed: () => _manualConfig
+                          ? _showAddServerDialog(context)
+                          : showV2Access(context),
                       child: const SeasonalIcon(Icons.add_rounded),
                     ),
                   ),
@@ -1399,7 +1405,9 @@ class _ServersTabState extends ConsumerState<ServersTab>
                 backgroundColor: AppTheme.accentContainer(context),
                 foregroundColor: AppTheme.onAccentContainer(context),
               ),
-              onPressed: () => _showAddServerDialog(context),
+              onPressed: () => _manualConfig
+                          ? _showAddServerDialog(context)
+                          : showV2Access(context),
               icon: const SeasonalIcon(Icons.add_rounded, size: 18),
               label: Text(l10n.serversAddServer),
             ),
@@ -1721,6 +1729,12 @@ class _V2ListHeader extends StatelessWidget {
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
             ),
+            TextButton.icon(
+              icon: const Icon(Icons.key_rounded),
+              label: const Text('Code'),
+              onPressed: () => showV2Access(context),
+            ),
+            if (_manualConfig)
             TextButton.icon(
               icon: const Icon(Icons.link_rounded),
               label: const Text('Sub links'),

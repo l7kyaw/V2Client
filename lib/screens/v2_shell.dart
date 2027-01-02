@@ -20,6 +20,7 @@ import '../shared/ui/server_avatar.dart';
 import 'servers_tab.dart';
 import 'settings_tab.dart';
 import 'v2_actions.dart';
+import '../v2/v2_access.dart';
 
 const _green = Color(0xFF4FC27F);
 
@@ -157,6 +158,7 @@ class _V2ShellState extends ConsumerState<V2Shell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => ensureFreeSub(ref));
     WidgetsBinding.instance.addPostFrameCallback((_) => _select(0));
   }
 

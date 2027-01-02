@@ -63,7 +63,7 @@ class _BackupRestoreScreenState extends ConsumerState<_BackupRestoreScreen> {
           .first;
       final fileName = router
           ? 'keqdroid-router-$stamp.keqwrt'
-          : 'keqdroid-backup-$stamp.${SettingsBackupService.fileExtension}';
+          : 'v2client-backup-$stamp.${SettingsBackupService.fileExtension}';
 
       final savedPath = await AppFileDialogs.saveFile(
         dialogTitle: l10n.settingsSelectLocation,
